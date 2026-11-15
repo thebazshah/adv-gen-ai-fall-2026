@@ -37,9 +37,13 @@ Simplifications that do not change the mechanics: no dropout; the Q/K/V/O projec
 
 ### 0.3 Vocabulary
 
-| id | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
-|:--|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| **token** | `[CLS]` | `[SEP]` | `[MASK]` | `socrates` | `taught` | `plato` | `wrote` | `met` |
+| id | 0 | 1 | 2 | 3 |
+|:--|--:|--:|--:|--:|
+| **token** | `[CLS]` | `[SEP]` | `[MASK]` | `socrates` |
+
+| id | 4 | 5 | 6 | 7 |
+|:--|--:|--:|--:|--:|
+| **token** | `taught` | `plato` | `wrote` | `met` |
 
 `[CLS]` (classification) always starts the input, `[SEP]` (separator) ends each sentence, `[MASK]` replaces a hidden word in MLM.
 
@@ -86,7 +90,10 @@ flowchart TB
 BERT's input vector for each token is the **sum of three learned embeddings**, followed by a LayerNorm:
 
 ```math
-x_i = \operatorname{LayerNorm}\big(E^{\text{tok}}[\text{token}_i] + E^{\text{seg}}[\text{segment}_i] + E^{\text{pos}}[i]\big)
+\begin{aligned}
+x_i&= \operatorname{LayerNorm}\big(E^{\text{tok}}[\text{token}_i] + E^{\text{seg}}[\text{segment}_i] \\
+&\quad + E^{\text{pos}}[i]\big)
+\end{aligned}
 ```
 
 * **Token embedding** $`E^{\text{tok}}`$ (8×4): one row per vocabulary entry.
@@ -98,7 +105,7 @@ x_i = \operatorname{LayerNorm}\big(E^{\text{tok}}[\text{token}_i] + E^{\text{seg
 
 $`E^{\text{tok}}`$
 
-| | dim 0 | dim 1 | dim 2 | dim 3 |
+|  | dim 0 | dim 1 | dim 2 | dim 3 |
 |:--|--:|--:|--:|--:|
 | **0: [CLS]** | -0.2 | -0.4 | 0.5 | -0.2 |
 | **1: [SEP]** | 0.6 | 0.2 | -0.8 | 0.0 |
@@ -111,14 +118,14 @@ $`E^{\text{tok}}`$
 
 $`E^{\text{seg}}`$
 
-| | dim 0 | dim 1 | dim 2 | dim 3 |
+|  | dim 0 | dim 1 | dim 2 | dim 3 |
 |:--|--:|--:|--:|--:|
 | **A (0)** | 0.5 | -1.0 | 0.3 | -0.4 |
 | **B (1)** | -0.8 | -0.3 | 0.1 | -0.7 |
 
 $`E^{\text{pos}}`$
 
-| | dim 0 | dim 1 | dim 2 | dim 3 |
+|  | dim 0 | dim 1 | dim 2 | dim 3 |
 |:--|--:|--:|--:|--:|
 | **pos 0** | -0.4 | 0.3 | -0.9 | -0.1 |
 | **pos 1** | 0.7 | 0.5 | 0.8 | -0.3 |
@@ -141,7 +148,7 @@ $`E^{\text{pos}}`$
 
 Token embeddings (row `id` of $`E^{\text{tok}}`$):
 
-| | dim 0 | dim 1 | dim 2 | dim 3 |
+|  | dim 0 | dim 1 | dim 2 | dim 3 |
 |:--|--:|--:|--:|--:|
 | **0: [CLS]** | -0.2 | -0.4 | 0.5 | -0.2 |
 | **1: socrates** | 0.2 | 0.8 | -0.3 | -0.9 |
@@ -151,7 +158,7 @@ Token embeddings (row `id` of $`E^{\text{tok}}`$):
 
 Segment embeddings:
 
-| | dim 0 | dim 1 | dim 2 | dim 3 |
+|  | dim 0 | dim 1 | dim 2 | dim 3 |
 |:--|--:|--:|--:|--:|
 | **0: [CLS]** | 0.5 | -1.0 | 0.3 | -0.4 |
 | **1: socrates** | 0.5 | -1.0 | 0.3 | -0.4 |
@@ -161,7 +168,7 @@ Segment embeddings:
 
 Position embeddings (first rows of $`E^{\text{pos}}`$):
 
-| | dim 0 | dim 1 | dim 2 | dim 3 |
+|  | dim 0 | dim 1 | dim 2 | dim 3 |
 |:--|--:|--:|--:|--:|
 | **0: [CLS]** | -0.4 | 0.3 | -0.9 | -0.1 |
 | **1: socrates** | 0.7 | 0.5 | 0.8 | -0.3 |
@@ -173,15 +180,24 @@ Position embeddings (first rows of $`E^{\text{pos}}`$):
 
 ```math
 \begin{aligned}
-\text{pos }2\;(\texttt{[MASK]}):\;& \begin{bmatrix}-0.2 & 0.1 & 0.2 & 0.1\end{bmatrix} + \begin{bmatrix}0.5 & -1.0 & 0.3 & -0.4\end{bmatrix} + \begin{bmatrix}1.0 & -0.9 & -0.2 & 0.5\end{bmatrix} = \begin{bmatrix}1.3000 & -1.8000 & 0.3000 & 0.2000\end{bmatrix} \\
-\text{pos }1\;(\texttt{socrates}):\;& \begin{bmatrix}0.2 & 0.8 & -0.3 & -0.9\end{bmatrix} + \begin{bmatrix}0.5 & -1.0 & 0.3 & -0.4\end{bmatrix} + \begin{bmatrix}0.7 & 0.5 & 0.8 & -0.3\end{bmatrix} = \begin{bmatrix}1.4000 & 0.3000 & 0.8000 & -1.6000\end{bmatrix} \\
-\text{pos }3\;(\texttt{plato}):\;& \begin{bmatrix}-0.5 & 0.4 & 0.3 & -0.2\end{bmatrix} + \begin{bmatrix}0.5 & -1.0 & 0.3 & -0.4\end{bmatrix} + \begin{bmatrix}0.7 & 0.5 & 0.5 & -0.9\end{bmatrix} = \begin{bmatrix}0.7000 & -0.1000 & 1.1000 & -1.5000\end{bmatrix}
+\text{pos }2\;(\texttt{[MASK]}):\;& \begin{bmatrix}-0.2 & 0.1 & 0.2 & 0.1\end{bmatrix} \\
+&\quad + \begin{bmatrix}0.5 & -1.0 & 0.3 & -0.4\end{bmatrix} \\
+&\quad + \begin{bmatrix}1.0 & -0.9 & -0.2 & 0.5\end{bmatrix} \\
+&= \begin{bmatrix}1.3000 & -1.8000 & 0.3000 & 0.2000\end{bmatrix} \\
+\text{pos }1\;(\texttt{socrates}):\;& \begin{bmatrix}0.2 & 0.8 & -0.3 & -0.9\end{bmatrix} \\
+&\quad + \begin{bmatrix}0.5 & -1.0 & 0.3 & -0.4\end{bmatrix} \\
+&\quad + \begin{bmatrix}0.7 & 0.5 & 0.8 & -0.3\end{bmatrix} \\
+&= \begin{bmatrix}1.4000 & 0.3000 & 0.8000 & -1.6000\end{bmatrix} \\
+\text{pos }3\;(\texttt{plato}):\;& \begin{bmatrix}-0.5 & 0.4 & 0.3 & -0.2\end{bmatrix} \\
+&\quad + \begin{bmatrix}0.5 & -1.0 & 0.3 & -0.4\end{bmatrix} \\
+&\quad + \begin{bmatrix}0.7 & 0.5 & 0.5 & -0.9\end{bmatrix} \\
+&= \begin{bmatrix}0.7000 & -0.1000 & 1.1000 & -1.5000\end{bmatrix}
 \end{aligned}
 ```
 
 **Embedding sum**
 
-| | dim 0 | dim 1 | dim 2 | dim 3 |
+|  | dim 0 | dim 1 | dim 2 | dim 3 |
 |:--|--:|--:|--:|--:|
 | **0: [CLS]** | -0.1000 | -1.1000 | -0.1000 | -0.7000 |
 | **1: socrates** | 1.4000 | 0.3000 | 0.8000 | -1.6000 |
@@ -192,7 +208,10 @@ Position embeddings (first rows of $`E^{\text{pos}}`$):
 #### Step 3 — embedding LayerNorm
 
 ```math
-X = \operatorname{LayerNorm}(E^{\text{tok}} + E^{\text{seg}} + E^{\text{pos}}),\qquad \operatorname{LayerNorm}(r) = \gamma \odot \frac{r - \mu}{\sqrt{\sigma^2 + \epsilon}} + \beta
+\begin{aligned}
+X&= \operatorname{LayerNorm}(E^{\text{tok}} + E^{\text{seg}} + E^{\text{pos}}),\qquad \operatorname{LayerNorm}(r) \\
+&= \gamma \odot \frac{r - \mu}{\sqrt{\sigma^2 + \epsilon}} + \beta
+\end{aligned}
 ```
 
 $`\mu`$ and $`\sigma^2`$ are the mean and (population) variance of the 4 entries **of each row** — every token is normalised on its own.
@@ -203,7 +222,8 @@ Worked row **2: [MASK]**:
 \begin{aligned}
 r &= \begin{bmatrix}1.3000 & -1.8000 & 0.3000 & 0.2000\end{bmatrix} \\
 \mu &= \tfrac14(1.3000 + (-1.8000) + 0.3000 + 0.2000) = 0.0000 \\
-\sigma^2 &= \tfrac14\left(1.3000^2 + (-1.8000)^2 + 0.3000^2 + 0.2000^2\right) = 1.2650 \\
+\sigma^2 &= \tfrac14\left(1.3000^2 + (-1.8000)^2 + 0.3000^2 + 0.2000^2\right) \\
+&= 1.2650 \\
 \sigma &= \sqrt{1.2650} = 1.1247 \\
 \hat r &= \frac{r - 0.0000}{1.1247} = \begin{bmatrix}1.1559 & -1.6004 & 0.2667 & 0.1778\end{bmatrix}
 \end{aligned}
@@ -219,7 +239,7 @@ r &= \begin{bmatrix}1.3000 & -1.8000 & 0.3000 & 0.2000\end{bmatrix} \\
 
 $`X`$ (every row now has mean 0 and variance 1):
 
-| | dim 0 | dim 1 | dim 2 | dim 3 |
+|  | dim 0 | dim 1 | dim 2 | dim 3 |
 |:--|--:|--:|--:|--:|
 | **0: [CLS]** | 0.9427 | -1.4141 | 0.9427 | -0.4714 |
 | **1: socrates** | 1.0460 | 0.0668 | 0.5119 | -1.6247 |
@@ -239,7 +259,10 @@ One BERT layer = multi-head self-attention → Add & Norm → feed-forward → A
 ### 2.1 Multi-head self-attention
 
 ```math
-\operatorname{MultiHead}(X) = \operatorname{Concat}(\text{head}_1, \text{head}_2)\,W^O,\qquad \text{head}_i = \operatorname{softmax}\!\left(\frac{Q_i K_i^{\top}}{\sqrt{d_k}}\right) V_i
+\begin{aligned}
+\operatorname{MultiHead}(X)&= \operatorname{Concat}(\text{head}_1, \text{head}_2)\,W^O,\qquad \text{head}_i \\
+&= \operatorname{softmax}\!\left(\frac{Q_i K_i^{\top}}{\sqrt{d_k}}\right) V_i
+\end{aligned}
 ```
 
 Queries, keys and values all come from $`X`$ (**self**-attention) and there is **no mask**: the score matrix is full, so position 2 sees the tokens before *and* after it.
@@ -248,7 +271,7 @@ Queries, keys and values all come from $`X`$ (**self**-attention) and there is *
 
 $`W^Q`$ (4×4)
 
-| | dim 0 (head 1) | dim 1 (head 1) | dim 2 (head 2) | dim 3 (head 2) |
+|  | dim 0 (head 1) | dim 1 (head 1) | dim 2 (head 2) | dim 3 (head 2) |
 |:--|--:|--:|--:|--:|
 | **in 0** | 0.4 | -0.7 | -1.0 | -0.6 |
 | **in 1** | -1.0 | -0.7 | -0.1 | 0.7 |
@@ -257,7 +280,7 @@ $`W^Q`$ (4×4)
 
 $`W^K`$ (4×4)
 
-| | dim 0 (head 1) | dim 1 (head 1) | dim 2 (head 2) | dim 3 (head 2) |
+|  | dim 0 (head 1) | dim 1 (head 1) | dim 2 (head 2) | dim 3 (head 2) |
 |:--|--:|--:|--:|--:|
 | **in 0** | 0.5 | 0.0 | 0.6 | -0.6 |
 | **in 1** | 0.8 | 0.9 | 1.0 | 0.7 |
@@ -266,7 +289,7 @@ $`W^K`$ (4×4)
 
 $`W^V`$ (4×4)
 
-| | dim 0 (head 1) | dim 1 (head 1) | dim 2 (head 2) | dim 3 (head 2) |
+|  | dim 0 (head 1) | dim 1 (head 1) | dim 2 (head 2) | dim 3 (head 2) |
 |:--|--:|--:|--:|--:|
 | **in 0** | 0.6 | 0.5 | 0.6 | 0.7 |
 | **in 1** | 0.6 | 0.4 | -0.5 | -0.5 |
@@ -275,7 +298,7 @@ $`W^V`$ (4×4)
 
 $`W^O`$ (4×4)
 
-| | dim 0 | dim 1 | dim 2 | dim 3 |
+|  | dim 0 | dim 1 | dim 2 | dim 3 |
 |:--|--:|--:|--:|--:|
 | **in 0** | -0.2 | -0.5 | -0.2 | 0.6 |
 | **in 1** | -0.2 | -0.4 | -0.6 | 0.7 |
@@ -292,24 +315,36 @@ Each is 5×4. Worked row **2: [MASK]** (row 2 of $`X`$ times each column):
 
 ```math
 \begin{aligned}
-q_{2,0} &= 1.1559\cdot 0.4 + (-1.6004)\cdot (-1.0) + 0.2667\cdot 0.5 + 0.1778\cdot (-0.1) = 2.1783 \\
-q_{2,1} &= 1.1559\cdot (-0.7) + (-1.6004)\cdot (-0.7) + 0.2667\cdot (-0.6) + 0.1778\cdot (-0.6) = 0.0445 \\
-q_{2,2} &= 1.1559\cdot (-1.0) + (-1.6004)\cdot (-0.1) + 0.2667\cdot 0.4 + 0.1778\cdot 0.6 = -0.7825 \\
-q_{2,3} &= 1.1559\cdot (-0.6) + (-1.6004)\cdot 0.7 + 0.2667\cdot (-0.5) + 0.1778\cdot 0.6 = -1.8405 \\
-k_{2,0} &= 1.1559\cdot 0.5 + (-1.6004)\cdot 0.8 + 0.2667\cdot 0.0 + 0.1778\cdot (-0.3) = -0.7557 \\
-k_{2,1} &= 1.1559\cdot 0.0 + (-1.6004)\cdot 0.9 + 0.2667\cdot (-0.4) + 0.1778\cdot (-0.8) = -1.6893 \\
-k_{2,2} &= 1.1559\cdot 0.6 + (-1.6004)\cdot 1.0 + 0.2667\cdot (-0.5) + 0.1778\cdot 0.3 = -0.9869 \\
-k_{2,3} &= 1.1559\cdot (-0.6) + (-1.6004)\cdot 0.7 + 0.2667\cdot (-0.4) + 0.1778\cdot (-0.8) = -2.0627 \\
-v_{2,0} &= 1.1559\cdot 0.6 + (-1.6004)\cdot 0.6 + 0.2667\cdot (-0.8) + 0.1778\cdot (-0.5) = -0.5690 \\
-v_{2,1} &= 1.1559\cdot 0.5 + (-1.6004)\cdot 0.4 + 0.2667\cdot 0.7 + 0.1778\cdot (-0.5) = 0.0356 \\
-v_{2,2} &= 1.1559\cdot 0.6 + (-1.6004)\cdot (-0.5) + 0.2667\cdot 1.0 + 0.1778\cdot 0.9 = 1.9205 \\
-v_{2,3} &= 1.1559\cdot 0.7 + (-1.6004)\cdot (-0.5) + 0.2667\cdot (-0.5) + 0.1778\cdot 0.3 = 1.5293
+q_{2,0} &= 1.1559\cdot 0.4 + (-1.6004)\cdot (-1.0) + 0.2667\cdot 0.5 \\
+&\quad + 0.1778\cdot (-0.1) = 2.1783 \\
+q_{2,1} &= 1.1559\cdot (-0.7) + (-1.6004)\cdot (-0.7) + 0.2667\cdot (-0.6) \\
+&\quad + 0.1778\cdot (-0.6) = 0.0445 \\
+q_{2,2} &= 1.1559\cdot (-1.0) + (-1.6004)\cdot (-0.1) + 0.2667\cdot 0.4 \\
+&\quad + 0.1778\cdot 0.6 = -0.7825 \\
+q_{2,3} &= 1.1559\cdot (-0.6) + (-1.6004)\cdot 0.7 + 0.2667\cdot (-0.5) \\
+&\quad + 0.1778\cdot 0.6 = -1.8405 \\
+k_{2,0} &= 1.1559\cdot 0.5 + (-1.6004)\cdot 0.8 + 0.2667\cdot 0.0 + 0.1778\cdot (-0.3) \\
+&= -0.7557 \\
+k_{2,1} &= 1.1559\cdot 0.0 + (-1.6004)\cdot 0.9 + 0.2667\cdot (-0.4) \\
+&\quad + 0.1778\cdot (-0.8) = -1.6893 \\
+k_{2,2} &= 1.1559\cdot 0.6 + (-1.6004)\cdot 1.0 + 0.2667\cdot (-0.5) + 0.1778\cdot 0.3 \\
+&= -0.9869 \\
+k_{2,3} &= 1.1559\cdot (-0.6) + (-1.6004)\cdot 0.7 + 0.2667\cdot (-0.4) \\
+&\quad + 0.1778\cdot (-0.8) = -2.0627 \\
+v_{2,0} &= 1.1559\cdot 0.6 + (-1.6004)\cdot 0.6 + 0.2667\cdot (-0.8) \\
+&\quad + 0.1778\cdot (-0.5) = -0.5690 \\
+v_{2,1} &= 1.1559\cdot 0.5 + (-1.6004)\cdot 0.4 + 0.2667\cdot 0.7 + 0.1778\cdot (-0.5) \\
+&= 0.0356 \\
+v_{2,2} &= 1.1559\cdot 0.6 + (-1.6004)\cdot (-0.5) + 0.2667\cdot 1.0 + 0.1778\cdot 0.9 \\
+&= 1.9205 \\
+v_{2,3} &= 1.1559\cdot 0.7 + (-1.6004)\cdot (-0.5) + 0.2667\cdot (-0.5) \\
+&\quad + 0.1778\cdot 0.3 = 1.5293
 \end{aligned}
 ```
 
 **Q**
 
-| | dim 0 (head 1) | dim 1 (head 1) | dim 2 (head 2) | dim 3 (head 2) |
+|  | dim 0 (head 1) | dim 1 (head 1) | dim 2 (head 2) | dim 3 (head 2) |
 |:--|--:|--:|--:|--:|
 | **0: [CLS]** | 2.3097 | 0.0472 | -0.7070 | -2.3097 |
 | **1: socrates** | 0.7700 | -0.1113 | -1.8227 | -1.8116 |
@@ -319,7 +354,7 @@ v_{2,3} &= 1.1559\cdot 0.7 + (-1.6004)\cdot (-0.5) + 0.2667\cdot (-0.5) + 0.1778
 
 **K**
 
-| | dim 0 (head 1) | dim 1 (head 1) | dim 2 (head 2) | dim 3 (head 2) |
+|  | dim 0 (head 1) | dim 1 (head 1) | dim 2 (head 2) | dim 3 (head 2) |
 |:--|--:|--:|--:|--:|
 | **0: [CLS]** | -0.5185 | -1.2726 | -1.4612 | -1.5554 |
 | **1: socrates** | 1.0638 | 1.1551 | -0.0490 | 0.5142 |
@@ -329,7 +364,7 @@ v_{2,3} &= 1.1559\cdot 0.7 + (-1.6004)\cdot (-0.5) + 0.2667\cdot (-0.5) + 0.1778
 
 **V**
 
-| | dim 0 (head 1) | dim 1 (head 1) | dim 2 (head 2) | dim 3 (head 2) |
+|  | dim 0 (head 1) | dim 1 (head 1) | dim 2 (head 2) | dim 3 (head 2) |
 |:--|--:|--:|--:|--:|
 | **0: [CLS]** | -0.8013 | 0.8013 | 1.7911 | 0.7542 |
 | **1: socrates** | 1.0705 | 1.7204 | -0.3561 | -0.0446 |
@@ -345,13 +380,21 @@ Head 1 uses columns 0–1 of $`Q, K, V`$ and head 2 uses columns 2–3, so each 
 
 $`Q_1, K_1, V_1`$ (columns 0–1):
 
-| | Q1[0] | Q1[1] | K1[0] | K1[1] | V1[0] | V1[1] |
-|:--|--:|--:|--:|--:|--:|--:|
-| **0: [CLS]** | 2.3097 | 0.0472 | -0.5185 | -1.2726 | -0.8013 | 0.8013 |
-| **1: socrates** | 0.7700 | -0.1113 | 1.0638 | 1.1551 | 1.0705 | 1.7204 |
-| **2: [MASK]** | 2.1783 | 0.0445 | -0.7557 | -1.6893 | -0.5690 | 0.0356 |
-| **3: plato** | 1.0970 | -0.0503 | 0.6742 | 0.6893 | 0.2364 | 1.7862 |
-| **4: [SEP]** | 1.9116 | -0.0372 | 0.0074 | -0.6657 | 0.3533 | 0.7104 |
+|  | Q1[0] | Q1[1] | K1[0] | K1[1] |
+|:--|--:|--:|--:|--:|
+| **0: [CLS]** | 2.3097 | 0.0472 | -0.5185 | -1.2726 |
+| **1: socrates** | 0.7700 | -0.1113 | 1.0638 | 1.1551 |
+| **2: [MASK]** | 2.1783 | 0.0445 | -0.7557 | -1.6893 |
+| **3: plato** | 1.0970 | -0.0503 | 0.6742 | 0.6893 |
+| **4: [SEP]** | 1.9116 | -0.0372 | 0.0074 | -0.6657 |
+
+|  | V1[0] | V1[1] |
+|:--|--:|--:|
+| **0: [CLS]** | -0.8013 | 0.8013 |
+| **1: socrates** | 1.0705 | 1.7204 |
+| **2: [MASK]** | -0.5690 | 0.0356 |
+| **3: plato** | 0.2364 | 1.7862 |
+| **4: [SEP]** | 0.3533 | 0.7104 |
 
 **Step 1 – scores** $`S_1 = Q_1K_1^{\top}`$ (5×5). Worked row **2: [MASK]** (query 2 against every key $`j`$):
 
@@ -365,7 +408,7 @@ s_{2,4} &= 2.1783\cdot 0.0074 + 0.0445\cdot (-0.6657) = -0.0135
 \end{aligned}
 ```
 
-| | 0: [CLS] | 1: socrates | 2: [MASK] | 3: plato | 4: [SEP] |
+|  | 0: [CLS] | 1: socrates | 2: [MASK] | 3: plato | 4: [SEP] |
 |:--|--:|--:|--:|--:|--:|
 | **0: [CLS]** | -1.2576 | 2.5116 | -1.8252 | 1.5897 | -0.0143 |
 | **1: socrates** | -0.2576 | 0.6906 | -0.3939 | 0.4424 | 0.0798 |
@@ -375,7 +418,7 @@ s_{2,4} &= 2.1783\cdot 0.0074 + 0.0445\cdot (-0.6657) = -0.0135
 
 **Step 2 – scale** by $`1.4142`$ (e.g. $`(-1.1861) / 1.4142 = -0.8387`$):
 
-| | 0: [CLS] | 1: socrates | 2: [MASK] | 3: plato | 4: [SEP] |
+|  | 0: [CLS] | 1: socrates | 2: [MASK] | 3: plato | 4: [SEP] |
 |:--|--:|--:|--:|--:|--:|
 | **0: [CLS]** | -0.8893 | 1.7760 | -1.2906 | 1.1241 | -0.0101 |
 | **1: socrates** | -0.1822 | 0.4883 | -0.2785 | 0.3128 | 0.0564 |
@@ -387,16 +430,17 @@ s_{2,4} &= 2.1783\cdot 0.0074 + 0.0445\cdot (-0.6657) = -0.0135
 
 ```math
 \begin{aligned}
-&e^{-0.8387} = 0.4323,\quad e^{1.6749} = 5.3383,\quad e^{-1.2172} = 0.2961,\quad e^{1.0602} = 2.8869 \\
-&e^{-0.0095} = 0.9905 \\
+&e^{-0.8387} = 0.4323,\quad e^{1.6749} = 5.3383,\quad e^{-1.2172} = 0.2961 \\
+&e^{1.0602} = 2.8869,\quad e^{-0.0095} = 0.9905 \\
 &\textstyle\sum = 0.4323 + 5.3383 + 0.2961 + 2.8869 + 0.9905 = 9.9441 \\
-&a_{2,\cdot} = \frac{1}{9.9441}\,\begin{bmatrix}0.4323 & 5.3383 & 0.2961 & 2.8869 & 0.9905\end{bmatrix} = \begin{bmatrix}0.0435 & 0.5368 & 0.0298 & 0.2903 & 0.0996\end{bmatrix}
+&a_{2,\cdot} = \frac{1}{9.9441}\,\begin{bmatrix}0.4323 & 5.3383 & 0.2961 & 2.8869 & 0.9905\end{bmatrix} \\
+&= \begin{bmatrix}0.0435 & 0.5368 & 0.0298 & 0.2903 & 0.0996\end{bmatrix}
 \end{aligned}
 ```
 
 **Attention weights** $`A_1`$ (row = query, column = key; rows sum to 1 up to rounding):
 
-| | 0: [CLS] | 1: socrates | 2: [MASK] | 3: plato | 4: [SEP] |
+|  | 0: [CLS] | 1: socrates | 2: [MASK] | 3: plato | 4: [SEP] |
 |:--|--:|--:|--:|--:|--:|
 | **0: [CLS]** | 0.0385 | 0.5541 | 0.0258 | 0.2887 | 0.0929 |
 | **1: socrates** | 0.1476 | 0.2887 | 0.1341 | 0.2422 | 0.1874 |
@@ -410,12 +454,14 @@ Strongest link per query: 0: [CLS] → **1: socrates** (0.5541); 1: socrates →
 
 ```math
 \begin{aligned}
-z_{2,0} &= 0.0435\cdot (-0.8013) + 0.5368\cdot 1.0705 + 0.0298\cdot (-0.5690) + 0.2903\cdot 0.2364 + 0.0996\cdot 0.3533 = 0.6266 \\
-z_{2,1} &= 0.0435\cdot 0.8013 + 0.5368\cdot 1.7204 + 0.0298\cdot 0.0356 + 0.2903\cdot 1.7862 + 0.0996\cdot 0.7104 = 1.5487
+z_{2,0} &= 0.0435\cdot (-0.8013) + 0.5368\cdot 1.0705 + 0.0298\cdot (-0.5690) \\
+&\quad + 0.2903\cdot 0.2364 + 0.0996\cdot 0.3533 = 0.6266 \\
+z_{2,1} &= 0.0435\cdot 0.8013 + 0.5368\cdot 1.7204 + 0.0298\cdot 0.0356 \\
+&\quad + 0.2903\cdot 1.7862 + 0.0996\cdot 0.7104 = 1.5487
 \end{aligned}
 ```
 
-| | dim 0 | dim 1 |
+|  | dim 0 | dim 1 |
 |:--|--:|--:|
 | **0: [CLS]** | 0.6487 | 1.5667 |
 | **1: socrates** | 0.2379 | 1.1855 |
@@ -427,13 +473,21 @@ z_{2,1} &= 0.0435\cdot 0.8013 + 0.5368\cdot 1.7204 + 0.0298\cdot 0.0356 + 0.2903
 
 $`Q_2, K_2, V_2`$ (columns 2–3):
 
-| | Q2[0] | Q2[1] | K2[0] | K2[1] | V2[0] | V2[1] |
-|:--|--:|--:|--:|--:|--:|--:|
-| **0: [CLS]** | -0.7070 | -2.3097 | -1.4612 | -1.5554 | 1.7911 | 0.7542 |
-| **1: socrates** | -1.8227 | -1.8116 | -0.0490 | 0.5142 | -0.3561 | -0.0446 |
-| **2: [MASK]** | -0.7825 | -1.8405 | -0.9869 | -2.0627 | 1.9205 | 1.5293 |
-| **3: plato** | -1.1522 | -1.9624 | -0.7548 | 0.3270 | 0.1208 | -0.4629 |
-| **4: [SEP]** | -1.6698 | -2.1496 | -0.4984 | -1.3500 | 1.1752 | 1.3834 |
+|  | Q2[0] | Q2[1] | K2[0] | K2[1] |
+|:--|--:|--:|--:|--:|
+| **0: [CLS]** | -0.7070 | -2.3097 | -1.4612 | -1.5554 |
+| **1: socrates** | -1.8227 | -1.8116 | -0.0490 | 0.5142 |
+| **2: [MASK]** | -0.7825 | -1.8405 | -0.9869 | -2.0627 |
+| **3: plato** | -1.1522 | -1.9624 | -0.7548 | 0.3270 |
+| **4: [SEP]** | -1.6698 | -2.1496 | -0.4984 | -1.3500 |
+
+|  | V2[0] | V2[1] |
+|:--|--:|--:|
+| **0: [CLS]** | 1.7911 | 0.7542 |
+| **1: socrates** | -0.3561 | -0.0446 |
+| **2: [MASK]** | 1.9205 | 1.5293 |
+| **3: plato** | 0.1208 | -0.4629 |
+| **4: [SEP]** | 1.1752 | 1.3834 |
 
 **Step 1 – scores** $`S_2 = Q_2K_2^{\top}`$ (5×5). Worked row **2: [MASK]** (query 2 against every key $`j`$):
 
@@ -447,7 +501,7 @@ s_{2,4} &= (-0.7825)\cdot (-0.4984) + (-1.8405)\cdot (-1.3500) = 2.8747
 \end{aligned}
 ```
 
-| | 0: [CLS] | 1: socrates | 2: [MASK] | 3: plato | 4: [SEP] |
+|  | 0: [CLS] | 1: socrates | 2: [MASK] | 3: plato | 4: [SEP] |
 |:--|--:|--:|--:|--:|--:|
 | **0: [CLS]** | 4.6256 | -1.1530 | 5.4620 | -0.2216 | 3.4705 |
 | **1: socrates** | 5.4811 | -0.8422 | 5.5356 | 0.7834 | 3.3541 |
@@ -457,7 +511,7 @@ s_{2,4} &= (-0.7825)\cdot (-0.4984) + (-1.8405)\cdot (-1.3500) = 2.8747
 
 **Step 2 – scale** by $`1.4142`$ (e.g. $`4.0061 / 1.4142 = 2.8328`$):
 
-| | 0: [CLS] | 1: socrates | 2: [MASK] | 3: plato | 4: [SEP] |
+|  | 0: [CLS] | 1: socrates | 2: [MASK] | 3: plato | 4: [SEP] |
 |:--|--:|--:|--:|--:|--:|
 | **0: [CLS]** | 3.2708 | -0.8153 | 3.8623 | -0.1567 | 2.4540 |
 | **1: socrates** | 3.8758 | -0.5955 | 3.9143 | 0.5540 | 2.3717 |
@@ -469,16 +523,17 @@ s_{2,4} &= (-0.7825)\cdot (-0.4984) + (-1.8405)\cdot (-1.3500) = 2.8747
 
 ```math
 \begin{aligned}
-&e^{2.8328} = 16.9930,\quad e^{-0.6421} = 0.5262,\quad e^{3.2305} = 25.2923,\quad e^{-0.0079} = 0.9921 \\
-&e^{2.0327} = 7.6347 \\
+&e^{2.8328} = 16.9930,\quad e^{-0.6421} = 0.5262,\quad e^{3.2305} = 25.2923 \\
+&e^{-0.0079} = 0.9921,\quad e^{2.0327} = 7.6347 \\
 &\textstyle\sum = 16.9930 + 0.5262 + 25.2923 + 0.9921 + 7.6347 = 51.4383 \\
-&a_{2,\cdot} = \frac{1}{51.4383}\,\begin{bmatrix}16.9930 & 0.5262 & 25.2923 & 0.9921 & 7.6347\end{bmatrix} = \begin{bmatrix}0.3304 & 0.0102 & 0.4917 & 0.0193 & 0.1484\end{bmatrix}
+&a_{2,\cdot} = \frac{1}{51.4383}\,\begin{bmatrix}16.9930 & 0.5262 & 25.2923 & 0.9921 & 7.6347\end{bmatrix} \\
+&= \begin{bmatrix}0.3304 & 0.0102 & 0.4917 & 0.0193 & 0.1484\end{bmatrix}
 \end{aligned}
 ```
 
 **Attention weights** $`A_2`$ (row = query, column = key; rows sum to 1 up to rounding):
 
-| | 0: [CLS] | 1: socrates | 2: [MASK] | 3: plato | 4: [SEP] |
+|  | 0: [CLS] | 1: socrates | 2: [MASK] | 3: plato | 4: [SEP] |
 |:--|--:|--:|--:|--:|--:|
 | **0: [CLS]** | 0.3032 | 0.0051 | 0.5478 | 0.0098 | 0.1340 |
 | **1: socrates** | 0.4331 | 0.0050 | 0.4501 | 0.0156 | 0.0962 |
@@ -492,12 +547,14 @@ Strongest link per query: 0: [CLS] → **2: [MASK]** (0.5478); 1: socrates → *
 
 ```math
 \begin{aligned}
-z_{2,0} &= 0.3304\cdot 1.7911 + 0.0102\cdot (-0.3561) + 0.4917\cdot 1.9205 + 0.0193\cdot 0.1208 + 0.1484\cdot 1.1752 = 1.7092 \\
-z_{2,1} &= 0.3304\cdot 0.7542 + 0.0102\cdot (-0.0446) + 0.4917\cdot 1.5293 + 0.0193\cdot (-0.4629) + 0.1484\cdot 1.3834 = 1.1971
+z_{2,0} &= 0.3304\cdot 1.7911 + 0.0102\cdot (-0.3561) + 0.4917\cdot 1.9205 \\
+&\quad + 0.0193\cdot 0.1208 + 0.1484\cdot 1.1752 = 1.7092 \\
+z_{2,1} &= 0.3304\cdot 0.7542 + 0.0102\cdot (-0.0446) + 0.4917\cdot 1.5293 \\
+&\quad + 0.0193\cdot (-0.4629) + 0.1484\cdot 1.3834 = 1.1971
 \end{aligned}
 ```
 
-| | dim 0 | dim 1 |
+|  | dim 0 | dim 1 |
 |:--|--:|--:|
 | **0: [CLS]** | 1.7520 | 1.2470 |
 | **1: socrates** | 1.7533 | 1.1406 |
@@ -507,7 +564,7 @@ z_{2,1} &= 0.3304\cdot 0.7542 + 0.0102\cdot (-0.0446) + 0.4917\cdot 1.5293 + 0.0
 
 #### 2.1.6 Concatenate and project
 
-| | dim 0 (head 1) | dim 1 (head 1) | dim 2 (head 2) | dim 3 (head 2) |
+|  | dim 0 (head 1) | dim 1 (head 1) | dim 2 (head 2) | dim 3 (head 2) |
 |:--|--:|--:|--:|--:|
 | **0: [CLS]** | 0.6487 | 1.5667 | 1.7520 | 1.2470 |
 | **1: socrates** | 0.2379 | 1.1855 | 1.7533 | 1.1406 |
@@ -519,16 +576,20 @@ Worked row **2: [MASK]** of $`\operatorname{Concat}(Z_1, Z_2)\,W^O`$:
 
 ```math
 \begin{aligned}
-o_{2,0} &= 0.6266\cdot (-0.2) + 1.5487\cdot (-0.2) + 1.7092\cdot 0.1 + 1.1971\cdot (-0.4) = -0.7430 \\
-o_{2,1} &= 0.6266\cdot (-0.5) + 1.5487\cdot (-0.4) + 1.7092\cdot 0.7 + 1.1971\cdot 0.8 = 1.2213 \\
-o_{2,2} &= 0.6266\cdot (-0.2) + 1.5487\cdot (-0.6) + 1.7092\cdot 0.2 + 1.1971\cdot (-0.8) = -1.6704 \\
-o_{2,3} &= 0.6266\cdot 0.6 + 1.5487\cdot 0.7 + 1.7092\cdot 0.2 + 1.1971\cdot 0.3 = 2.1610
+o_{2,0} &= 0.6266\cdot (-0.2) + 1.5487\cdot (-0.2) + 1.7092\cdot 0.1 \\
+&\quad + 1.1971\cdot (-0.4) = -0.7430 \\
+o_{2,1} &= 0.6266\cdot (-0.5) + 1.5487\cdot (-0.4) + 1.7092\cdot 0.7 + 1.1971\cdot 0.8 \\
+&= 1.2213 \\
+o_{2,2} &= 0.6266\cdot (-0.2) + 1.5487\cdot (-0.6) + 1.7092\cdot 0.2 \\
+&\quad + 1.1971\cdot (-0.8) = -1.6704 \\
+o_{2,3} &= 0.6266\cdot 0.6 + 1.5487\cdot 0.7 + 1.7092\cdot 0.2 + 1.1971\cdot 0.3 \\
+&= 2.1610
 \end{aligned}
 ```
 
 **Multi-head attention output**
 
-| | dim 0 | dim 1 | dim 2 | dim 3 |
+|  | dim 0 | dim 1 | dim 2 | dim 3 |
 |:--|--:|--:|--:|--:|
 | **0: [CLS]** | -0.7667 | 1.2730 | -1.7170 | 2.2104 |
 | **1: socrates** | -0.5656 | 1.5466 | -1.3207 | 1.6654 |
@@ -539,7 +600,10 @@ o_{2,3} &= 0.6266\cdot 0.6 + 1.5487\cdot 0.7 + 1.7092\cdot 0.2 + 1.1971\cdot 0.3
 ### 2.2 Add & Norm (1)
 
 ```math
-X_1 = \operatorname{LayerNorm}(X + \operatorname{MultiHead}(X)),\qquad \operatorname{LayerNorm}(r) = \gamma \odot \frac{r - \mu}{\sqrt{\sigma^2 + \epsilon}} + \beta
+\begin{aligned}
+X_1&= \operatorname{LayerNorm}(X + \operatorname{MultiHead}(X)),\qquad \operatorname{LayerNorm}(r) \\
+&= \gamma \odot \frac{r - \mu}{\sqrt{\sigma^2 + \epsilon}} + \beta
+\end{aligned}
 ```
 
 $`\mu`$ and $`\sigma^2`$ are the mean and (population) variance of the 4 entries **of each row** — every token is normalised on its own.
@@ -548,9 +612,12 @@ Worked row **2: [MASK]**:
 
 ```math
 \begin{aligned}
-r &= \begin{bmatrix}1.1559 & -1.6004 & 0.2667 & 0.1778\end{bmatrix} + \begin{bmatrix}-0.7430 & 1.2213 & -1.6704 & 2.1610\end{bmatrix} = \begin{bmatrix}0.4129 & -0.3791 & -1.4037 & 2.3388\end{bmatrix} \\
+r &= \begin{bmatrix}1.1559 & -1.6004 & 0.2667 & 0.1778\end{bmatrix} \\
+&\quad + \begin{bmatrix}-0.7430 & 1.2213 & -1.6704 & 2.1610\end{bmatrix} \\
+&= \begin{bmatrix}0.4129 & -0.3791 & -1.4037 & 2.3388\end{bmatrix} \\
 \mu &= \tfrac14(0.4129 + (-0.3791) + (-1.4037) + 2.3388) = 0.2422 \\
-\sigma^2 &= \tfrac14\left(0.1707^2 + (-0.6213)^2 + (-1.6459)^2 + 2.0966^2\right) = 1.8800 \\
+\sigma^2 &= \tfrac14\left(0.1707^2 + (-0.6213)^2 + (-1.6459)^2 + 2.0966^2\right) \\
+&= 1.8800 \\
 \sigma &= \sqrt{1.8800} = 1.3711 \\
 \hat r &= \frac{r - 0.2422}{1.3711} = \begin{bmatrix}0.1245 & -0.4531 & -1.2004 & 1.5291\end{bmatrix}
 \end{aligned}
@@ -566,7 +633,7 @@ r &= \begin{bmatrix}1.1559 & -1.6004 & 0.2667 & 0.1778\end{bmatrix} + \begin{bma
 
 $`X_1`$ (every row now has mean 0 and variance 1):
 
-| | dim 0 | dim 1 | dim 2 | dim 3 |
+|  | dim 0 | dim 1 | dim 2 | dim 3 |
 |:--|--:|--:|--:|--:|
 | **0: [CLS]** | -0.0799 | -0.4226 | -1.1069 | 1.6093 |
 | **1: socrates** | 0.1706 | 1.4680 | -1.3056 | -0.3329 |
@@ -583,14 +650,17 @@ $`X_1`$ (every row now has mean 0 and variance 1):
 Same position-wise two-layer network as in the Transformer, but BERT uses **GELU** instead of ReLU. GELU is a smooth ReLU: $`\text{GELU}(x) = x\,\Phi(x)`$ with $`\Phi`$ the standard normal CDF; large positive inputs pass almost unchanged, large negative inputs give ≈ 0, and small negative inputs give small *negative* outputs. We use the tanh approximation from the original BERT code:
 
 ```math
-\operatorname{GELU}(x) \approx \tfrac12\, x \left(1 + \tanh\!\left[\sqrt{2/\pi}\,\left(x + 0.044715\, x^3\right)\right]\right),\qquad \sqrt{2/\pi} \approx 0.7979
+\begin{aligned}
+&\operatorname{GELU}(x) \approx \tfrac12\, x \left(1 + \tanh\!\left[\sqrt{2/\pi}\,\left(x + 0.044715\, x^3\right)\right]\right), \\
+&\sqrt{2/\pi} \approx 0.7979
+\end{aligned}
 ```
 
 **Parameters**
 
 $`W_1`$ (4×8)
 
-| | u0 | u1 | u2 | u3 | u4 | u5 | u6 | u7 |
+|  | u0 | u1 | u2 | u3 | u4 | u5 | u6 | u7 |
 |:--|--:|--:|--:|--:|--:|--:|--:|--:|
 | **in 0** | 0.6 | -0.3 | -0.2 | -0.5 | 0.6 | 0.6 | 0.7 | -0.8 |
 | **in 1** | -1.0 | 0.5 | -0.8 | 0.1 | -0.7 | -1.0 | 0.3 | -0.6 |
@@ -599,13 +669,13 @@ $`W_1`$ (4×8)
 
 $`b_1`$
 
-| | u0 | u1 | u2 | u3 | u4 | u5 | u6 | u7 |
+|  | u0 | u1 | u2 | u3 | u4 | u5 | u6 | u7 |
 |:--|--:|--:|--:|--:|--:|--:|--:|--:|
 | **b1** | -0.5 | 0.4 | 0.2 | -0.8 | 1.0 | -0.9 | -0.8 | 0.8 |
 
 $`W_2`$ (8×4)
 
-| | dim 0 | dim 1 | dim 2 | dim 3 |
+|  | dim 0 | dim 1 | dim 2 | dim 3 |
 |:--|--:|--:|--:|--:|
 | **u0** | -0.9 | 0.7 | -0.4 | -0.1 |
 | **u1** | 0.5 | -0.6 | -0.8 | -0.9 |
@@ -618,7 +688,7 @@ $`W_2`$ (8×4)
 
 $`b_2`$
 
-| | dim 0 | dim 1 | dim 2 | dim 3 |
+|  | dim 0 | dim 1 | dim 2 | dim 3 |
 |:--|--:|--:|--:|--:|
 | **b2** | -0.7 | 0.1 | -1.0 | 0.4 |
 
@@ -626,59 +696,99 @@ $`b_2`$
 
 ```math
 \begin{aligned}
-u_{2,0} &= 0.1245\cdot 0.6 + (-0.4531)\cdot (-1.0) + (-1.2004)\cdot 0.5 + 1.5291\cdot 1.0 + (-0.5) = 0.9567 \\
-u_{2,1} &= 0.1245\cdot (-0.3) + (-0.4531)\cdot 0.5 + (-1.2004)\cdot 0.0 + 1.5291\cdot 1.0 + 0.4 = 1.6652 \\
-u_{2,2} &= 0.1245\cdot (-0.2) + (-0.4531)\cdot (-0.8) + (-1.2004)\cdot 0.0 + 1.5291\cdot 0.9 + 0.2 = 1.9138 \\
-u_{2,3} &= 0.1245\cdot (-0.5) + (-0.4531)\cdot 0.1 + (-1.2004)\cdot (-0.6) + 1.5291\cdot 0.8 + (-0.8) = 1.0360 \\
-u_{2,4} &= 0.1245\cdot 0.6 + (-0.4531)\cdot (-0.7) + (-1.2004)\cdot 1.0 + 1.5291\cdot (-0.9) + 1.0 = -1.1847 \\
-u_{2,5} &= 0.1245\cdot 0.6 + (-0.4531)\cdot (-1.0) + (-1.2004)\cdot 0.4 + 1.5291\cdot 0.3 + (-0.9) = -0.3936 \\
-u_{2,6} &= 0.1245\cdot 0.7 + (-0.4531)\cdot 0.3 + (-1.2004)\cdot (-0.1) + 1.5291\cdot (-0.2) + (-0.8) = -1.0346 \\
-u_{2,7} &= 0.1245\cdot (-0.8) + (-0.4531)\cdot (-0.6) + (-1.2004)\cdot 0.5 + 1.5291\cdot 0.3 + 0.8 = 0.8308
+u_{2,0} &= 0.1245\cdot 0.6 + (-0.4531)\cdot (-1.0) + (-1.2004)\cdot 0.5 \\
+&\quad + 1.5291\cdot 1.0 + (-0.5) = 0.9567 \\
+u_{2,1} &= 0.1245\cdot (-0.3) + (-0.4531)\cdot 0.5 + (-1.2004)\cdot 0.0 \\
+&\quad + 1.5291\cdot 1.0 + 0.4 = 1.6652 \\
+u_{2,2} &= 0.1245\cdot (-0.2) + (-0.4531)\cdot (-0.8) + (-1.2004)\cdot 0.0 \\
+&\quad + 1.5291\cdot 0.9 + 0.2 = 1.9138 \\
+u_{2,3} &= 0.1245\cdot (-0.5) + (-0.4531)\cdot 0.1 + (-1.2004)\cdot (-0.6) \\
+&\quad + 1.5291\cdot 0.8 + (-0.8) = 1.0360 \\
+u_{2,4} &= 0.1245\cdot 0.6 + (-0.4531)\cdot (-0.7) + (-1.2004)\cdot 1.0 \\
+&\quad + 1.5291\cdot (-0.9) + 1.0 = -1.1847 \\
+u_{2,5} &= 0.1245\cdot 0.6 + (-0.4531)\cdot (-1.0) + (-1.2004)\cdot 0.4 \\
+&\quad + 1.5291\cdot 0.3 + (-0.9) = -0.3936 \\
+u_{2,6} &= 0.1245\cdot 0.7 + (-0.4531)\cdot 0.3 + (-1.2004)\cdot (-0.1) \\
+&\quad + 1.5291\cdot (-0.2) + (-0.8) = -1.0346 \\
+u_{2,7} &= 0.1245\cdot (-0.8) + (-0.4531)\cdot (-0.6) + (-1.2004)\cdot 0.5 \\
+&\quad + 1.5291\cdot 0.3 + 0.8 = 0.8308
 \end{aligned}
 ```
 
-| | u0 | u1 | u2 | u3 | u4 | u5 | u6 | u7 |
-|:--|--:|--:|--:|--:|--:|--:|--:|--:|
-| **0: [CLS]** | 0.9305 | 1.8220 | 2.0024 | 1.1493 | -1.3074 | -0.4853 | -1.1939 | 1.0468 |
-| **1: socrates** | -2.8513 | 0.7499 | -1.3081 | -0.2215 | -0.9312 | -2.8878 | -0.0430 | -0.9699 |
-| **2: [MASK]** | 0.9567 | 1.6652 | 1.9138 | 1.0360 | -1.1847 | -0.3936 | -1.0346 | 0.8308 |
-| **3: plato** | -2.9720 | 1.2878 | -1.0352 | 0.2112 | -1.4563 | -3.2280 | -0.5112 | -0.3734 |
-| **4: [SEP]** | 0.2836 | 1.3486 | 1.2200 | 0.7902 | -1.2127 | -0.7677 | -0.5539 | 0.0296 |
+|  | u0 | u1 | u2 | u3 |
+|:--|--:|--:|--:|--:|
+| **0: [CLS]** | 0.9305 | 1.8220 | 2.0024 | 1.1493 |
+| **1: socrates** | -2.8513 | 0.7499 | -1.3081 | -0.2215 |
+| **2: [MASK]** | 0.9567 | 1.6652 | 1.9138 | 1.0360 |
+| **3: plato** | -2.9720 | 1.2878 | -1.0352 | 0.2112 |
+| **4: [SEP]** | 0.2836 | 1.3486 | 1.2200 | 0.7902 |
+
+|  | u4 | u5 | u6 | u7 |
+|:--|--:|--:|--:|--:|
+| **0: [CLS]** | -1.3074 | -0.4853 | -1.1939 | 1.0468 |
+| **1: socrates** | -0.9312 | -2.8878 | -0.0430 | -0.9699 |
+| **2: [MASK]** | -1.1847 | -0.3936 | -1.0346 | 0.8308 |
+| **3: plato** | -1.4563 | -3.2280 | -0.5112 | -0.3734 |
+| **4: [SEP]** | -1.2127 | -0.7677 | -0.5539 | 0.0296 |
 
 **Step 2 – GELU.** Worked row **2: [MASK]**, step by step:
 
-| | u0 | u1 | u2 | u3 | u4 | u5 | u6 | u7 |
-|:--|--:|--:|--:|--:|--:|--:|--:|--:|
-| $`x`$ | 0.9567 | 1.6652 | 1.9138 | 1.0360 | -1.1847 | -0.3936 | -1.0346 | 0.8308 |
-| $`a = x + 0.044715x^3`$ | 0.9959 | 1.8717 | 2.2272 | 1.0857 | -1.2590 | -0.3963 | -1.0841 | 0.8564 |
-| $`0.7979\,a`$ | 0.7946 | 1.4934 | 1.7771 | 0.8663 | -1.0046 | -0.3162 | -0.8650 | 0.6833 |
-| $`\tanh(\cdot)`$ | 0.6610 | 0.9039 | 0.9444 | 0.6995 | -0.7635 | -0.3061 | -0.6988 | 0.5937 |
-| $`\text{GELU} = \tfrac12 x(1+\tanh)`$ | 0.7945 | 1.5852 | 1.8606 | 0.8803 | -0.1401 | -0.1366 | -0.1558 | 0.6620 |
+|  | u0 | u1 | u2 | u3 |
+|:--|--:|--:|--:|--:|
+| $`x`$ | 0.9567 | 1.6652 | 1.9138 | 1.0360 |
+| $`a = x + 0.044715x^3`$ | 0.9959 | 1.8717 | 2.2272 | 1.0857 |
+| $`0.7979\,a`$ | 0.7946 | 1.4934 | 1.7771 | 0.8663 |
+| $`\tanh(\cdot)`$ | 0.6610 | 0.9039 | 0.9444 | 0.6995 |
+| $`\text{GELU} = \tfrac12 x(1+\tanh)`$ | 0.7945 | 1.5852 | 1.8606 | 0.8803 |
+
+|  | u4 | u5 | u6 | u7 |
+|:--|--:|--:|--:|--:|
+| $`x`$ | -1.1847 | -0.3936 | -1.0346 | 0.8308 |
+| $`a = x + 0.044715x^3`$ | -1.2590 | -0.3963 | -1.0841 | 0.8564 |
+| $`0.7979\,a`$ | -1.0046 | -0.3162 | -0.8650 | 0.6833 |
+| $`\tanh(\cdot)`$ | -0.7635 | -0.3061 | -0.6988 | 0.5937 |
+| $`\text{GELU} = \tfrac12 x(1+\tanh)`$ | -0.1401 | -0.1366 | -0.1558 | 0.6620 |
 
 $`\operatorname{GELU}(U)`$ for all positions:
 
-| | u0 | u1 | u2 | u3 | u4 | u5 | u6 | u7 |
-|:--|--:|--:|--:|--:|--:|--:|--:|--:|
-| **0: [CLS]** | 0.7665 | 1.7596 | 1.9572 | 1.0052 | -0.1251 | -0.1523 | -0.1390 | 0.8921 |
-| **1: socrates** | -0.0057 | 0.5799 | -0.1251 | -0.0913 | -0.1639 | -0.0052 | -0.0208 | -0.1612 |
-| **2: [MASK]** | 0.7945 | 1.5852 | 1.8606 | 0.8803 | -0.1401 | -0.1366 | -0.1558 | 0.6620 |
-| **3: plato** | -0.0040 | 1.1602 | -0.1557 | 0.1233 | -0.1060 | -0.0018 | -0.1557 | -0.1324 |
-| **4: [SEP]** | 0.1735 | 1.2287 | 1.0841 | 0.6205 | -0.1368 | -0.1700 | -0.1605 | 0.0151 |
+|  | u0 | u1 | u2 | u3 |
+|:--|--:|--:|--:|--:|
+| **0: [CLS]** | 0.7665 | 1.7596 | 1.9572 | 1.0052 |
+| **1: socrates** | -0.0057 | 0.5799 | -0.1251 | -0.0913 |
+| **2: [MASK]** | 0.7945 | 1.5852 | 1.8606 | 0.8803 |
+| **3: plato** | -0.0040 | 1.1602 | -0.1557 | 0.1233 |
+| **4: [SEP]** | 0.1735 | 1.2287 | 1.0841 | 0.6205 |
+
+|  | u4 | u5 | u6 | u7 |
+|:--|--:|--:|--:|--:|
+| **0: [CLS]** | -0.1251 | -0.1523 | -0.1390 | 0.8921 |
+| **1: socrates** | -0.1639 | -0.0052 | -0.0208 | -0.1612 |
+| **2: [MASK]** | -0.1401 | -0.1366 | -0.1558 | 0.6620 |
+| **3: plato** | -0.1060 | -0.0018 | -0.1557 | -0.1324 |
+| **4: [SEP]** | -0.1368 | -0.1700 | -0.1605 | 0.0151 |
 
 **Step 3 – project back:** $`\operatorname{GELU}(U)W_2 + b_2`$. Worked row **2: [MASK]** (unlike ReLU, GELU leaves no exact zeros, so all 8 units contribute):
 
 ```math
 \begin{aligned}
-\text{ffn}_{2,0} &= 0.7945\cdot (-0.9) + 1.5852\cdot 0.5 + 1.8606\cdot 0.1 + 0.8803\cdot (-0.6) + (-0.1401)\cdot 0.6 + (-0.1366)\cdot (-1.0) + (-0.1558)\cdot 0.4 + 0.6620\cdot (-0.8) + (-0.7) = -1.5040 \\
-\text{ffn}_{2,1} &= 0.7945\cdot 0.7 + 1.5852\cdot (-0.6) + 1.8606\cdot 0.6 + 0.8803\cdot 0.2 + (-0.1401)\cdot (-0.1) + (-0.1366)\cdot (-0.4) + (-0.1558)\cdot 0.1 + 0.6620\cdot 0.5 + 0.1 = 1.3815 \\
-\text{ffn}_{2,2} &= 0.7945\cdot (-0.4) + 1.5852\cdot (-0.8) + 1.8606\cdot 0.7 + 0.8803\cdot 0.0 + (-0.1401)\cdot (-0.2) + (-0.1366)\cdot (-0.7) + (-0.1558)\cdot (-0.9) + 0.6620\cdot 0.5 + (-1.0) = -0.6887 \\
-\text{ffn}_{2,3} &= 0.7945\cdot (-0.1) + 1.5852\cdot (-0.9) + 1.8606\cdot (-0.4) + 0.8803\cdot (-0.2) + (-0.1401)\cdot (-0.1) + (-0.1366)\cdot 0.2 + (-0.1558)\cdot (-0.7) + 0.6620\cdot 0.7 + 0.4 = -1.4673
+\text{ffn}_{2,0} &= 0.7945\cdot (-0.9) + 1.5852\cdot 0.5 + 1.8606\cdot 0.1 \\
+&\quad + 0.8803\cdot (-0.6) + (-0.1401)\cdot 0.6 + (-0.1366)\cdot (-1.0) \\
+&\quad + (-0.1558)\cdot 0.4 + 0.6620\cdot (-0.8) + (-0.7) = -1.5040 \\
+\text{ffn}_{2,1} &= 0.7945\cdot 0.7 + 1.5852\cdot (-0.6) + 1.8606\cdot 0.6 + 0.8803\cdot 0.2 \\
+&\quad + (-0.1401)\cdot (-0.1) + (-0.1366)\cdot (-0.4) + (-0.1558)\cdot 0.1 \\
+&\quad + 0.6620\cdot 0.5 + 0.1 = 1.3815 \\
+\text{ffn}_{2,2} &= 0.7945\cdot (-0.4) + 1.5852\cdot (-0.8) + 1.8606\cdot 0.7 \\
+&\quad + 0.8803\cdot 0.0 + (-0.1401)\cdot (-0.2) + (-0.1366)\cdot (-0.7) \\
+&\quad + (-0.1558)\cdot (-0.9) + 0.6620\cdot 0.5 + (-1.0) = -0.6887 \\
+\text{ffn}_{2,3} &= 0.7945\cdot (-0.1) + 1.5852\cdot (-0.9) + 1.8606\cdot (-0.4) \\
+&\quad + 0.8803\cdot (-0.2) + (-0.1401)\cdot (-0.1) + (-0.1366)\cdot 0.2 \\
+&\quad + (-0.1558)\cdot (-0.7) + 0.6620\cdot 0.7 + 0.4 = -1.4673
 \end{aligned}
 ```
 
 **FFN output**
 
-| | dim 0 | dim 1 | dim 2 | dim 3 |
+|  | dim 0 | dim 1 | dim 2 | dim 3 |
 |:--|--:|--:|--:|--:|
 | **0: [CLS]** | -1.6095 | 1.4617 | -0.6415 | -1.5404 |
 | **1: socrates** | -0.3351 | -0.4095 | -1.5747 | -0.1360 |
@@ -689,7 +799,10 @@ $`\operatorname{GELU}(U)`$ for all positions:
 ### 2.4 Add & Norm (2) → final hidden states $`H`$
 
 ```math
-H = \operatorname{LayerNorm}(X_1 + \operatorname{FFN}(X_1)),\qquad \operatorname{LayerNorm}(r) = \gamma \odot \frac{r - \mu}{\sqrt{\sigma^2 + \epsilon}} + \beta
+\begin{aligned}
+H&= \operatorname{LayerNorm}(X_1 + \operatorname{FFN}(X_1)),\qquad \operatorname{LayerNorm}(r) \\
+&= \gamma \odot \frac{r - \mu}{\sqrt{\sigma^2 + \epsilon}} + \beta
+\end{aligned}
 ```
 
 $`\mu`$ and $`\sigma^2`$ are the mean and (population) variance of the 4 entries **of each row** — every token is normalised on its own.
@@ -698,9 +811,12 @@ Worked row **2: [MASK]**:
 
 ```math
 \begin{aligned}
-r &= \begin{bmatrix}0.1245 & -0.4531 & -1.2004 & 1.5291\end{bmatrix} + \begin{bmatrix}-1.5040 & 1.3815 & -0.6887 & -1.4673\end{bmatrix} = \begin{bmatrix}-1.3795 & 0.9284 & -1.8891 & 0.0618\end{bmatrix} \\
+r &= \begin{bmatrix}0.1245 & -0.4531 & -1.2004 & 1.5291\end{bmatrix} \\
+&\quad + \begin{bmatrix}-1.5040 & 1.3815 & -0.6887 & -1.4673\end{bmatrix} \\
+&= \begin{bmatrix}-1.3795 & 0.9284 & -1.8891 & 0.0618\end{bmatrix} \\
 \mu &= \tfrac14((-1.3795) + 0.9284 + (-1.8891) + 0.0618) = -0.5696 \\
-\sigma^2 &= \tfrac14\left((-0.8099)^2 + 1.4980^2 + (-1.3195)^2 + 0.6314^2\right) = 1.2599 \\
+\sigma^2 &= \tfrac14\left((-0.8099)^2 + 1.4980^2 + (-1.3195)^2 + 0.6314^2\right) \\
+&= 1.2599 \\
 \sigma &= \sqrt{1.2599} = 1.1225 \\
 \hat r &= \frac{r - (-0.5696)}{1.1225} = \begin{bmatrix}-0.7215 & 1.3345 & -1.1755 & 0.5625\end{bmatrix}
 \end{aligned}
@@ -716,7 +832,7 @@ r &= \begin{bmatrix}0.1245 & -0.4531 & -1.2004 & 1.5291\end{bmatrix} + \begin{bm
 
 $`H`$ (every row now has mean 0 and variance 1):
 
-| | dim 0 | dim 1 | dim 2 | dim 3 |
+|  | dim 0 | dim 1 | dim 2 | dim 3 |
 |:--|--:|--:|--:|--:|
 | **0: [CLS]** | -0.9324 | 1.3657 | -0.9821 | 0.5486 |
 | **1: socrates** | 0.3146 | 1.1711 | -1.5872 | 0.1015 |
@@ -744,7 +860,7 @@ P &= \operatorname{softmax}(\text{logits})\end{aligned}
 
 $`W_t`$ (4×4)
 
-| | dim 0 | dim 1 | dim 2 | dim 3 |
+|  | dim 0 | dim 1 | dim 2 | dim 3 |
 |:--|--:|--:|--:|--:|
 | **in 0** | 0.2 | -0.5 | 0.9 | -1.0 |
 | **in 1** | 0.7 | 0.3 | -0.5 | 0.5 |
@@ -753,15 +869,19 @@ $`W_t`$ (4×4)
 
 $`b_t`$
 
-| | dim 0 | dim 1 | dim 2 | dim 3 |
+|  | dim 0 | dim 1 | dim 2 | dim 3 |
 |:--|--:|--:|--:|--:|
 | **bt** | 0.7 | 0.6 | 1.0 | 1.0 |
 
 $`b_v`$ (one bias per vocabulary word)
 
-| | [CLS] | [SEP] | [MASK] | socrates | taught | plato | wrote | met |
-|:--|--:|--:|--:|--:|--:|--:|--:|--:|
-| **bv** | 0.7 | 0.3 | -1.0 | -0.3 | 0.2 | 0.5 | -0.5 | 0.8 |
+|  | [CLS] | [SEP] | [MASK] | socrates |
+|:--|--:|--:|--:|--:|
+| **bv** | 0.7 | 0.3 | -1.0 | -0.3 |
+
+|  | taught | plato | wrote | met |
+|:--|--:|--:|--:|--:|
+| **bv** | 0.2 | 0.5 | -0.5 | 0.8 |
 
 ### 3.1 Dense layer
 
@@ -769,16 +889,20 @@ $`h = H_2 = \begin{bmatrix}-0.7215 & 1.3345 & -1.1755 & 0.5625\end{bmatrix}`$
 
 ```math
 \begin{aligned}
-(hW_t + b_t)_{0} &= (-0.7215)\cdot 0.2 + 1.3345\cdot 0.7 + (-1.1755)\cdot (-0.2) + 0.5625\cdot (-0.1) + 0.7 = 1.6687 \\
-(hW_t + b_t)_{1} &= (-0.7215)\cdot (-0.5) + 1.3345\cdot 0.3 + (-1.1755)\cdot 0.7 + 0.5625\cdot (-0.6) + 0.6 = 0.2008 \\
-(hW_t + b_t)_{2} &= (-0.7215)\cdot 0.9 + 1.3345\cdot (-0.5) + (-1.1755)\cdot 1.0 + 0.5625\cdot 0.4 + 1.0 = -1.2671 \\
-(hW_t + b_t)_{3} &= (-0.7215)\cdot (-1.0) + 1.3345\cdot 0.5 + (-1.1755)\cdot (-0.5) + 0.5625\cdot 0.3 + 1.0 = 3.1452
+(hW_t + b_t)_{0} &= (-0.7215)\cdot 0.2 + 1.3345\cdot 0.7 + (-1.1755)\cdot (-0.2) \\
+&\quad + 0.5625\cdot (-0.1) + 0.7 = 1.6687 \\
+(hW_t + b_t)_{1} &= (-0.7215)\cdot (-0.5) + 1.3345\cdot 0.3 + (-1.1755)\cdot 0.7 \\
+&\quad + 0.5625\cdot (-0.6) + 0.6 = 0.2008 \\
+(hW_t + b_t)_{2} &= (-0.7215)\cdot 0.9 + 1.3345\cdot (-0.5) + (-1.1755)\cdot 1.0 \\
+&\quad + 0.5625\cdot 0.4 + 1.0 = -1.2671 \\
+(hW_t + b_t)_{3} &= (-0.7215)\cdot (-1.0) + 1.3345\cdot 0.5 \\
+&\quad + (-1.1755)\cdot (-0.5) + 0.5625\cdot 0.3 + 1.0 = 3.1452
 \end{aligned}
 ```
 
 ### 3.2 GELU
 
-| | dim 0 | dim 1 | dim 2 | dim 3 |
+|  | dim 0 | dim 1 | dim 2 | dim 3 |
 |:--|--:|--:|--:|--:|
 | $`x`$ | 1.6687 | 0.2008 | -1.2671 | 3.1452 |
 | $`a = x + 0.044715x^3`$ | 1.8765 | 0.2012 | -1.3581 | 4.5364 |
@@ -789,7 +913,10 @@ $`h = H_2 = \begin{bmatrix}-0.7215 & 1.3345 & -1.1755 & 0.5625\end{bmatrix}`$
 ### 3.3 LayerNorm
 
 ```math
-t = \operatorname{LayerNorm}(\operatorname{GELU}(hW_t + b_t)),\qquad \operatorname{LayerNorm}(r) = \gamma \odot \frac{r - \mu}{\sqrt{\sigma^2 + \epsilon}} + \beta
+\begin{aligned}
+t&= \operatorname{LayerNorm}(\operatorname{GELU}(hW_t + b_t)),\qquad \operatorname{LayerNorm}(r) \\
+&= \gamma \odot \frac{r - \mu}{\sqrt{\sigma^2 + \epsilon}} + \beta
+\end{aligned}
 ```
 
 $`\mu`$ and $`\sigma^2`$ are the mean and (population) variance of the 4 entries **of each row** — every token is normalised on its own.
@@ -800,7 +927,8 @@ Worked row **t**:
 \begin{aligned}
 r &= \begin{bmatrix}1.5892 & 0.1164 & -0.1302 & 3.1430\end{bmatrix} \\
 \mu &= \tfrac14(1.5892 + 0.1164 + (-0.1302) + 3.1430) = 1.1796 \\
-\sigma^2 &= \tfrac14\left(0.4096^2 + (-1.0632)^2 + (-1.3098)^2 + 1.9634^2\right) = 1.7172 \\
+\sigma^2 &= \tfrac14\left(0.4096^2 + (-1.0632)^2 + (-1.3098)^2 + 1.9634^2\right) \\
+&= 1.7172 \\
 \sigma &= \sqrt{1.7172} = 1.3104 \\
 \hat r &= \frac{r - 1.1796}{1.3104} = \begin{bmatrix}0.3126 & -0.8114 & -0.9995 & 1.4983\end{bmatrix}
 \end{aligned}
@@ -812,14 +940,22 @@ With weight tying, the score of word $`w`$ is the dot product of $`t`$ with that
 
 ```math
 \begin{aligned}
-\ell_{\texttt{[CLS]}} &= 0.3126\cdot (-0.2) + (-0.8114)\cdot (-0.4) + (-0.9995)\cdot 0.5 + 1.4983\cdot (-0.2) + 0.7 = 0.1626 \\
-\ell_{\texttt{[SEP]}} &= 0.3126\cdot 0.6 + (-0.8114)\cdot 0.2 + (-0.9995)\cdot (-0.8) + 1.4983\cdot 0.0 + 0.3 = 1.1249 \\
-\ell_{\texttt{[MASK]}} &= 0.3126\cdot (-0.2) + (-0.8114)\cdot 0.1 + (-0.9995)\cdot 0.2 + 1.4983\cdot 0.1 + (-1.0) = -1.1937 \\
-\ell_{\texttt{socrates}} &= 0.3126\cdot 0.2 + (-0.8114)\cdot 0.8 + (-0.9995)\cdot (-0.3) + 1.4983\cdot (-0.9) + (-0.3) = -1.9352 \\
-\ell_{\texttt{taught}} &= 0.3126\cdot 0.4 + (-0.8114)\cdot 0.5 + (-0.9995)\cdot (-0.1) + 1.4983\cdot 0.7 + 0.2 = 1.0681 \\
-\ell_{\texttt{plato}} &= 0.3126\cdot (-0.5) + (-0.8114)\cdot 0.4 + (-0.9995)\cdot 0.3 + 1.4983\cdot (-0.2) + 0.5 = -0.5804 \\
-\ell_{\texttt{wrote}} &= 0.3126\cdot 0.6 + (-0.8114)\cdot 0.9 + (-0.9995)\cdot (-0.5) + 1.4983\cdot (-1.0) + (-0.5) = -2.0412 \\
-\ell_{\texttt{met}} &= 0.3126\cdot 0.3 + (-0.8114)\cdot 0.6 + (-0.9995)\cdot (-0.8) + 1.4983\cdot 0.2 + 0.8 = 1.5062
+\ell_{\texttt{[CLS]}} &= 0.3126\cdot (-0.2) + (-0.8114)\cdot (-0.4) + (-0.9995)\cdot 0.5 \\
+&\quad + 1.4983\cdot (-0.2) + 0.7 = 0.1626 \\
+\ell_{\texttt{[SEP]}} &= 0.3126\cdot 0.6 + (-0.8114)\cdot 0.2 + (-0.9995)\cdot (-0.8) \\
+&\quad + 1.4983\cdot 0.0 + 0.3 = 1.1249 \\
+\ell_{\texttt{[MASK]}} &= 0.3126\cdot (-0.2) + (-0.8114)\cdot 0.1 + (-0.9995)\cdot 0.2 \\
+&\quad + 1.4983\cdot 0.1 + (-1.0) = -1.1937 \\
+\ell_{\texttt{socrates}} &= 0.3126\cdot 0.2 + (-0.8114)\cdot 0.8 + (-0.9995)\cdot (-0.3) \\
+&\quad + 1.4983\cdot (-0.9) + (-0.3) = -1.9352 \\
+\ell_{\texttt{taught}} &= 0.3126\cdot 0.4 + (-0.8114)\cdot 0.5 + (-0.9995)\cdot (-0.1) \\
+&\quad + 1.4983\cdot 0.7 + 0.2 = 1.0681 \\
+\ell_{\texttt{plato}} &= 0.3126\cdot (-0.5) + (-0.8114)\cdot 0.4 + (-0.9995)\cdot 0.3 \\
+&\quad + 1.4983\cdot (-0.2) + 0.5 = -0.5804 \\
+\ell_{\texttt{wrote}} &= 0.3126\cdot 0.6 + (-0.8114)\cdot 0.9 + (-0.9995)\cdot (-0.5) \\
+&\quad + 1.4983\cdot (-1.0) + (-0.5) = -2.0412 \\
+\ell_{\texttt{met}} &= 0.3126\cdot 0.3 + (-0.8114)\cdot 0.6 + (-0.9995)\cdot (-0.8) \\
+&\quad + 1.4983\cdot 0.2 + 0.8 = 1.5062
 \end{aligned}
 ```
 
@@ -827,18 +963,27 @@ With weight tying, the score of word $`w`$ is the dot product of $`t`$ with that
 
 ```math
 \begin{aligned}
-&e^{0.1626} = 1.1766,\quad e^{1.1249} = 3.0799,\quad e^{-1.1937} = 0.3031,\quad e^{-1.9352} = 0.1444 \\
-&e^{1.0681} = 2.9098,\quad e^{-0.5804} = 0.5597,\quad e^{-2.0412} = 0.1299,\quad e^{1.5062} = 4.5096 \\
-&\textstyle\sum = 1.1766 + 3.0799 + 0.3031 + 0.1444 + 2.9098 + 0.5597 + 0.1299 + 4.5096 = 12.8130
+&e^{0.1626} = 1.1766,\quad e^{1.1249} = 3.0799,\quad e^{-1.1937} = 0.3031,\quad e^{-1.9352} \\
+&= 0.1444 \\
+&e^{1.0681} = 2.9098,\quad e^{-0.5804} = 0.5597,\quad e^{-2.0412} = 0.1299,\quad e^{1.5062} \\
+&= 4.5096 \\
+&\textstyle\sum = 1.1766 + 3.0799 + 0.3031 + 0.1444 + 2.9098 + 0.5597 + 0.1299 \\
+&\quad + 4.5096 = 12.8130
 \end{aligned}
 ```
 
 
-| | `[CLS]` | `[SEP]` | `[MASK]` | `socrates` | `taught` | `plato` | `wrote` | `met` |
-|:--|--:|--:|--:|--:|--:|--:|--:|--:|
-| **logit** | 0.1626 | 1.1249 | -1.1937 | -1.9352 | 1.0681 | -0.5804 | -2.0412 | 1.5062 |
-| **exp** | 1.1766 | 3.0799 | 0.3031 | 0.1444 | 2.9098 | 0.5597 | 0.1299 | 4.5096 |
-| **P (softmax)** | 0.0918 | 0.2404 | 0.0237 | 0.0113 | 0.2271 | 0.0437 | 0.0101 | 0.3520 |
+|  | `[CLS]` | `[SEP]` | `[MASK]` | `socrates` |
+|:--|--:|--:|--:|--:|
+| **logit** | 0.1626 | 1.1249 | -1.1937 | -1.9352 |
+| **exp** | 1.1766 | 3.0799 | 0.3031 | 0.1444 |
+| **P (softmax)** | 0.0918 | 0.2404 | 0.0237 | 0.0113 |
+
+|  | `taught` | `plato` | `wrote` | `met` |
+|:--|--:|--:|--:|--:|
+| **logit** | 1.0681 | -0.5804 | -2.0412 | 1.5062 |
+| **exp** | 2.9098 | 0.5597 | 0.1299 | 4.5096 |
+| **P (softmax)** | 0.2271 | 0.0437 | 0.0101 | 0.3520 |
 
 The untrained model's top guess is **`met`** (P = 0.3520); the correct word `taught` gets only P = 0.2271. (“socrates met plato” is a perfectly sensible sentence — but it is not the one in the training data.) Training will fix this.
 
@@ -854,9 +999,17 @@ For reference, uniform guessing over 8 words gives $`\ln 8 = 2.0794`$.
 
 Back-propagation starts from the gradient of the loss with respect to the logits, $`P - \text{onehot}(y)`$:
 
-```math
-\frac{\partial \mathcal L}{\partial\,\text{logits}} = \begin{bmatrix}0.0918 & 0.2404 & 0.0237 & 0.0113 & 0.2271 & 0.0437 & 0.0101 & 0.3520\end{bmatrix} - \begin{bmatrix}0 & 0 & 0 & 0 & 1 & 0 & 0 & 0\end{bmatrix} = \begin{bmatrix}0.0918 & 0.2404 & 0.0237 & 0.0113 & -0.7729 & 0.0437 & 0.0101 & 0.3520\end{bmatrix}
-```
+|  | `[CLS]` | `[SEP]` | `[MASK]` | `socrates` |
+|:--|--:|--:|--:|--:|
+| **P** | 0.0918 | 0.2404 | 0.0237 | 0.0113 |
+| **onehot(y)** | 0.0000 | 0.0000 | 0.0000 | 0.0000 |
+| **∂L/∂logits = P − onehot(y)** | 0.0918 | 0.2404 | 0.0237 | 0.0113 |
+
+|  | `taught` | `plato` | `wrote` | `met` |
+|:--|--:|--:|--:|--:|
+| **P** | 0.2271 | 0.0437 | 0.0101 | 0.3520 |
+| **onehot(y)** | 1.0000 | 0.0000 | 0.0000 | 0.0000 |
+| **∂L/∂logits = P − onehot(y)** | -0.7729 | 0.0437 | 0.0101 | 0.3520 |
 
 Only the entry of `taught` is negative, so gradient descent raises its score and lowers all others. Because the output matrix is tied to $`E^{\text{tok}}`$, this gradient also moves the *input* embedding of `taught` towards $`t`$; it then flows back through the head, the encoder layer and into the embeddings of “socrates” and “plato”, teaching them to carry information that predicts the missing verb.
 

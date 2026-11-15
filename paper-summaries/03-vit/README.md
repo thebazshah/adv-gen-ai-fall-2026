@@ -45,7 +45,10 @@ By 2020 Transformers dominated NLP, but computer vision still ran on **convoluti
 The obvious alternative — treat every pixel as a token — is hopeless because attention compares **every pair** of tokens:
 
 ```math
-224 \times 224 = 50\,176 \text{ pixels} \quad\Longrightarrow\quad 50\,176^2 \approx 2.5 \times 10^{9} \text{ attention scores per head per layer.}
+\begin{aligned}
+224 \times 224 &= 50\,176 \text{ pixels} \\
+\Longrightarrow\quad 50\,176^2 &\approx 2.5 \times 10^{9} \text{ attention scores per head per layer.}
+\end{aligned}
 ```
 
 **The question:** can we apply a *standard*, unmodified Transformer directly to images, and use the scalability that made it so successful in NLP?
@@ -59,14 +62,14 @@ Make the tokens bigger. Instead of individual pixels, use **patches**: square ti
 Each patch plays the role of a word in a sentence. The title's joke: *an image is worth 16×16 words*. From there on, the model is just the Transformer encoder used in BERT; the authors deliberately kept it as close to the original as possible so that efficient, scalable NLP implementations can be used **out of the box**.
 
 ```mermaid
-flowchart LR
+flowchart TB
     img["image 224×224×3"] --> p["split into 196 patches of 16×16×3"]
     p --> f["flatten: 196 vectors of 768 numbers"]
     f --> e["linear projection E → 196 × D"]
     e --> c["prepend [class] token → 197 × D"]
     c --> pos["+ position embeddings"]
     pos --> enc["Transformer encoder × L"]
-    enc --> h["take [class] output → LayerNorm → MLP head → class probabilities"]
+    enc --> h["[class] output → LayerNorm → MLP head<br/>→ class probabilities"]
 ```
 
 ---
@@ -84,7 +87,10 @@ x_p \in \mathbb R^{N \times (P^2 \cdot C)}, \qquad N = \frac{HW}{P^2},
 where $`P`$ is the patch size. For the standard setting $`H = W = 224`$, $`C = 3`$, $`P = 16`$:
 
 ```math
-N = \frac{224 \cdot 224}{16^2} = 14 \cdot 14 = 196 \text{ patches}, \qquad P^2 C = 16\cdot16\cdot3 = 768 \text{ numbers per patch.}
+\begin{aligned}
+N &= \frac{224 \cdot 224}{16^2} = 14 \cdot 14 = 196 \text{ patches,} \\
+P^2 C &= 16\cdot16\cdot3 = 768 \text{ numbers per patch.}
+\end{aligned}
 ```
 
 **A toy version.** A $`4\times4`$ grey-scale image with $`P = 2`$ becomes $`N = 4`$ patches of $`4`$ numbers each:
@@ -93,8 +99,9 @@ N = \frac{224 \cdot 224}{16^2} = 14 \cdot 14 = 196 \text{ patches}, \qquad P^2 C
 \begin{bmatrix} 1 & 2 & 3 & 4 \\ 5 & 6 & 7 & 8 \\ 9 & 10 & 11 & 12 \\ 13 & 14 & 15 & 16 \end{bmatrix}
 \;\longrightarrow\;
 x_p = \begin{bmatrix} 1 & 2 & 5 & 6 \\ 3 & 4 & 7 & 8 \\ 9 & 10 & 13 & 14 \\ 11 & 12 & 15 & 16 \end{bmatrix}
-\quad\text{(one row per patch, read left-to-right, top-to-bottom).}
 ```
+
+Each row of $`x_p`$ is one patch; the patches are read left-to-right, top-to-bottom.
 
 ### 4.2 Projecting to the model width
 

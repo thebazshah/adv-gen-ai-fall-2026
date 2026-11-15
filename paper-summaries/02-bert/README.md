@@ -174,8 +174,13 @@ Tasks such as question answering and natural language inference depend on the *r
 * 50 % of the time, B is a random sentence from the corpus — label **NotNext**.
 
 ```
-[CLS] the man went to [MASK] store [SEP] he bought a gallon [MASK] milk [SEP]       → IsNext
-[CLS] the man [MASK] to the store [SEP] penguin [MASK] are flight ##less birds [SEP] → NotNext
+Input: [CLS] the man went to [MASK] store [SEP]
+       he bought a gallon [MASK] milk [SEP]
+Label: IsNext
+
+Input: [CLS] the man [MASK] to the store [SEP]
+       penguin [MASK] are flight ##less birds [SEP]
+Label: NotNext
 ```
 
 The prediction is made from $`C`$, the final `[CLS]` vector:
@@ -252,12 +257,19 @@ Fine-tuning is cheap: typically 2–4 epochs with batch size 16 or 32 and learni
 
 ### GLUE (General Language Understanding Evaluation, test set)
 
-| System | MNLI-m | QQP | QNLI | SST-2 | CoLA | STS-B | MRPC | RTE | Average |
-|:--|--:|--:|--:|--:|--:|--:|--:|--:|--:|
-| Pre-OpenAI state of the art | 80.6 | 66.1 | 82.3 | 93.2 | 35.0 | 81.0 | 86.0 | 61.7 | 74.0 |
-| OpenAI GPT | 82.1 | 70.3 | 87.4 | 91.3 | 45.4 | 80.0 | 82.3 | 56.0 | 75.1 |
-| **BERT-Base** | 84.6 | 71.2 | 90.5 | 93.5 | 52.1 | 85.8 | 88.9 | 66.4 | 79.6 |
-| **BERT-Large** | **86.7** | **72.1** | **92.7** | **94.9** | **60.5** | **86.5** | **89.3** | **70.1** | **82.1** |
+| System | MNLI-m | QQP | QNLI | SST-2 |
+|:--|--:|--:|--:|--:|
+| Pre-OpenAI state of the art | 80.6 | 66.1 | 82.3 | 93.2 |
+| OpenAI GPT | 82.1 | 70.3 | 87.4 | 91.3 |
+| **BERT-Base** | 84.6 | 71.2 | 90.5 | 93.5 |
+| **BERT-Large** | **86.7** | **72.1** | **92.7** | **94.9** |
+
+| System | CoLA | STS-B | MRPC | RTE | Average |
+|:--|--:|--:|--:|--:|--:|
+| Pre-OpenAI state of the art | 35.0 | 81.0 | 86.0 | 61.7 | 74.0 |
+| OpenAI GPT | 45.4 | 80.0 | 82.3 | 56.0 | 75.1 |
+| **BERT-Base** | 52.1 | 85.8 | 88.9 | 66.4 | 79.6 |
+| **BERT-Large** | **60.5** | **86.5** | **89.3** | **70.1** | **82.1** |
 
 (The average excludes the problematic WNLI set; on the official leaderboard BERT-Large scored 80.5, versus 72.8 for GPT.) BERT-Base beats GPT — which has the same size — on every task, isolating the benefit of bidirectionality. BERT-Large beats BERT-Base everywhere, **even on tiny datasets** such as RTE (2.5 k training examples).
 

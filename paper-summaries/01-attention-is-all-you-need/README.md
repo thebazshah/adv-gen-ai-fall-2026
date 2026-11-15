@@ -157,7 +157,10 @@ This one-line trick has a neat statistical justification. Suppose the components
 With $`d_k = 64`$ the scores typically have size around $`\pm 8`$. Softmax of such large numbers is almost a hard maximum:
 
 ```math
-\operatorname{softmax}(8, 0, -8) \approx (0.9997,\ 0.0003,\ 0.0000) \quad\text{vs.}\quad \operatorname{softmax}(1, 0, -1) = (0.665,\ 0.245,\ 0.090).
+\begin{aligned}
+\operatorname{softmax}(8, 0, -8) &\approx (0.9997,\ 0.0003,\ 0.0000) \\
+\text{whereas}\quad \operatorname{softmax}(1, 0, -1) &= (0.665,\ 0.245,\ 0.090).
+\end{aligned}
 ```
 
 When softmax is saturated like this its gradients are nearly zero, so learning stalls. Dividing by $`\sqrt{d_k}`$ brings the variance back to 1, whatever the dimension. (The authors note that *additive* attention, an older alternative, does not suffer from this, and that unscaled dot-product attention falls behind it for large $`d_k`$; with the scaling, dot-product attention is as good and much faster, because it is just matrix multiplication.)
@@ -182,9 +185,15 @@ One attention layer produces one set of weights per token: a single notion of "r
 
 ```math
 \begin{aligned}
-\text{head}_i &= \operatorname{Attention}(QW_i^Q,\ KW_i^K,\ VW_i^V), \qquad W_i^Q, W_i^K \in \mathbb R^{d_{\text{model}}\times d_k},\ W_i^V \in \mathbb R^{d_{\text{model}}\times d_v}\\
-\operatorname{MultiHead}(Q, K, V) &= \operatorname{Concat}(\text{head}_1, \dots, \text{head}_h)\, W^O, \qquad W^O \in \mathbb R^{h d_v \times d_{\text{model}}}
+\text{head}_i &= \operatorname{Attention}(QW_i^Q,\ KW_i^K,\ VW_i^V) \\
+\operatorname{MultiHead}(Q, K, V) &= \operatorname{Concat}(\text{head}_1, \dots, \text{head}_h)\, W^O
 \end{aligned}
+```
+
+with learned matrices
+
+```math
+W_i^Q, W_i^K \in \mathbb R^{d_{\text{model}}\times d_k}, \qquad W_i^V \in \mathbb R^{d_{\text{model}}\times d_v}, \qquad W^O \in \mathbb R^{h d_v \times d_{\text{model}}}
 ```
 
 The paper uses $`h = 8`$ heads with $`d_k = d_v = d_{\text{model}}/h = 512/8 = 64`$.
@@ -199,20 +208,20 @@ The paper uses $`h = 8`$ heads with $`d_k = d_v = d_{\text{model}}/h = 512/8 = 6
 flowchart BT
     subgraph ENC["Encoder × 6"]
         direction BT
-        ei["source embeddings + positional encoding"] --> ea["multi-head self-attention"]
+        ei["source embeddings<br/>+ positional encoding"] --> ea["multi-head self-attention"]
         ea --> en1["Add & Norm"]
         en1 --> ef["feed-forward"]
         ef --> en2["Add & Norm"]
     end
     subgraph DEC["Decoder × 6"]
         direction BT
-        di["target embeddings (shifted right) + positional encoding"] --> dm["masked multi-head self-attention"]
+        di["target embeddings (shifted right)<br/>+ positional encoding"] --> dm["masked multi-head<br/>self-attention"]
         dm --> dn1["Add & Norm"]
         dn1 --> dc["multi-head cross-attention"]
         dc --> dn2["Add & Norm"]
         dn2 --> df["feed-forward"]
         df --> dn3["Add & Norm"]
-        dn3 --> out["linear + softmax → next-token probabilities"]
+        dn3 --> out["linear + softmax<br/>→ next-token probabilities"]
     end
     en2 -- "keys & values" --> dc
 ```
@@ -230,7 +239,10 @@ flowchart BT
 After attention has *mixed* information across tokens, each token is processed *on its own* by the same small two-layer network:
 
 ```math
-\operatorname{FFN}(x) = \max(0,\ xW_1 + b_1)\,W_2 + b_2, \qquad W_1 \in \mathbb R^{512\times 2048},\ W_2 \in \mathbb R^{2048\times 512}
+\begin{gathered}
+\operatorname{FFN}(x) = \max(0,\ xW_1 + b_1)\,W_2 + b_2 \\
+W_1 \in \mathbb R^{512\times 2048}, \qquad W_2 \in \mathbb R^{2048\times 512}
+\end{gathered}
 ```
 
 Intuition: attention decides *what information to gather*; the FFN *processes* the gathered information (the inner layer is 4× wider, giving room for non-linear feature combinations). Roughly two-thirds of the parameters of each encoder layer live here ($`2\cdot512\cdot2048 \approx 2.1`$ M, versus $`4\cdot512^2 \approx 1.05`$ M for the four attention matrices).
@@ -247,7 +259,10 @@ Every sub-layer (attention or FFN) is wrapped as
 * **Layer normalisation** rescales each token vector to mean 0 and variance 1 (then applies a learned scale $`\gamma`$ and shift $`\beta`$):
 
   ```math
-  \operatorname{LayerNorm}(x) = \gamma \odot \frac{x - \mu}{\sqrt{\sigma^2 + \epsilon}} + \beta, \qquad \mu = \frac1d\sum_i x_i,\quad \sigma^2 = \frac1d\sum_i (x_i - \mu)^2
+  \begin{gathered}
+  \operatorname{LayerNorm}(x) = \gamma \odot \frac{x - \mu}{\sqrt{\sigma^2 + \epsilon}} + \beta \\
+  \mu = \frac1d\sum_i x_i, \qquad \sigma^2 = \frac1d\sum_i (x_i - \mu)^2
+  \end{gathered}
   ```
 
   It keeps the numbers in a stable range no matter how many layers are stacked.
@@ -271,7 +286,10 @@ Attention compares tokens by content only. If you shuffle the input words, each 
 The paper adds to each embedding a vector that depends only on its position $`pos`$:
 
 ```math
-PE_{(pos,\,2i)} = \sin\!\left(\frac{pos}{10000^{2i/d_{\text{model}}}}\right), \qquad PE_{(pos,\,2i+1)} = \cos\!\left(\frac{pos}{10000^{2i/d_{\text{model}}}}\right)
+\begin{aligned}
+PE_{(pos,\,2i)} &= \sin\!\left(\frac{pos}{10000^{2i/d_{\text{model}}}}\right) \\
+PE_{(pos,\,2i+1)} &= \cos\!\left(\frac{pos}{10000^{2i/d_{\text{model}}}}\right)
+\end{aligned}
 ```
 
 **How to picture it: clock hands.** Each pair of dimensions $`(2i, 2i+1)`$ is a point $`(\sin\theta, \cos\theta)`$ moving around a circle as the position increases — a clock hand. The first pair turns fast (one radian per position), later pairs turn slower and slower; the wavelengths form a geometric progression from $`2\pi`$ to $`10000\cdot 2\pi`$. Like the hands of a clock (seconds, minutes, hours) or the digits of a binary counter, the *combination* of all hands identifies every position uniquely.

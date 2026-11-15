@@ -1,6 +1,6 @@
 # Paper summaries
 
-Detailed, intuition-first summaries of three foundational papers. Each one explains the maths the paper uses step by step, with small worked examples, and ends with an equation cheat sheet and self-test questions. Each folder also has an `exam-questions.md`: exam-style questions with answers and short explanations, collapsed so you can try them first.
+Detailed, intuition-first summaries of three foundational papers. Each one explains the maths the paper uses step by step, with small worked examples, and ends with an equation cheat sheet and self-test questions. Each folder also has an `exam-questions.md`: exam-style questions with answers and short explanations. The answers are expanded so that they print; on screen each can be collapsed while you try the question.
 
 | # | Paper | Year | One-line idea | Exam questions |
 |:-:|:--|:-:|:--|:--|
@@ -11,7 +11,7 @@ Detailed, intuition-first summaries of three foundational papers. Each one expla
 ## How the three papers connect
 
 ```mermaid
-flowchart LR
+flowchart TB
     T["Transformer (2017)<br/>encoder + decoder, text"] -- "keep the encoder,<br/>pre-train with masking" --> B["BERT (2018)<br/>encoder only, text"]
     B -- "same encoder and [CLS] token,<br/>patches instead of words" --> V["ViT (2020)<br/>encoder only, images"]
     T -- "same attention layers" --> V

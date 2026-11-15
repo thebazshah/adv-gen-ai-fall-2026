@@ -2,7 +2,7 @@
 
 Questions a demanding professor might ask to test whether you understand how BERT works, why it was designed the way it was, and how it is used in practice. They mix definitions, derivations, calculations, design questions and "spot the flaw" statements.
 
-**How to use this document:** try each question first, then open the answer. Difficulty: ★ basic · ★★ intermediate · ★★★ advanced.
+**How to use this document:** answers are expanded so that they appear on paper when printed. On screen, click **Answer** to hide an answer while you try the question. Difficulty: ★ basic · ★★ intermediate · ★★★ advanced.
 
 Companion material: [paper summary](README.md) · [pen-and-paper MLM](../../bert-pen-and-paper/MLM.md) · [pen-and-paper NSP](../../bert-pen-and-paper/NSP.md).
 
@@ -26,7 +26,7 @@ Companion material: [paper summary](README.md) · [pen-and-paper MLM](../../bert
 
 ### Q1. ★ What are the two strategies for applying pre-trained language representations to downstream tasks? Give an example of each.
 
-<details><summary>Answer</summary>
+<details open><summary>Answer</summary>
 
 * **Feature-based** (e.g. **ELMo**): run the frozen pre-trained model to get contextual word vectors and feed them as additional features into a separate, task-specific architecture.
 * **Fine-tuning** (e.g. **OpenAI GPT**, and BERT): add a minimal task-specific output layer and train **all** pre-trained parameters on the downstream task.
@@ -37,7 +37,7 @@ BERT is designed mainly for fine-tuning but also works feature-based (Q54).
 
 ### Q2. ★★ What is the main limitation of GPT-style pre-training that BERT addresses? Give a sentence where it matters.
 
-<details><summary>Answer</summary>
+<details open><summary>Answer</summary>
 
 GPT is a **left-to-right** language model: its self-attention is masked so each token sees only the tokens before it, so its representations can never use right-hand context. In *"The **bank** of the river was muddy"* the meaning of *bank* is decided by *river*, which comes later. For token-level tasks like question answering, where each passage word must be interpreted using the whole passage and question, this is especially harmful. The paper argues this unidirectionality is the major limitation, particularly for fine-tuning.
 
@@ -45,7 +45,7 @@ GPT is a **left-to-right** language model: its self-attention is masked so each 
 
 ### Q3. ★★ ELMo uses both directions. Why does the paper still call it only "shallowly" bidirectional?
 
-<details><summary>Answer</summary>
+<details open><summary>Answer</summary>
 
 ELMo trains a left-to-right LSTM and a right-to-left LSTM **independently** and concatenates their outputs. Inside each network information flows in one direction only; the two directions meet only at the very end. In BERT every layer's self-attention looks at both sides at once, so left and right context **interact in every layer** — "deeply" bidirectional. The paper adds that concatenating two directional models is twice as expensive and strictly less powerful than a deep bidirectional model.
 
@@ -53,7 +53,7 @@ ELMo trains a left-to-right LSTM and a right-to-left LSTM **independently** and 
 
 ### Q4. ★★★ Why can't we simply train a deep bidirectional Transformer with the standard language-modelling objective?
 
-<details><summary>Answer</summary>
+<details open><summary>Answer</summary>
 
 The standard objective predicts each token from the other tokens. If attention is bidirectional, the token to be predicted is part of the input, and in a multi-layer network it can reach its own prediction **indirectly**: in layer 1 position $`j`$ attends to position $`i`$ and absorbs word $`w_i`$; in layer 2 position $`i`$ attends back to $`j`$. The word effectively "sees itself", the prediction becomes trivial, and the model learns nothing useful. Masked language modelling removes the target word from the input, so this leak cannot happen.
 
@@ -61,7 +61,7 @@ The standard objective predicts each token from the other tokens. If attention i
 
 ### Q5. ★ What is the Cloze task and how does it relate to BERT?
 
-<details><summary>Answer</summary>
+<details open><summary>Answer</summary>
 
 The Cloze procedure (Taylor, 1953) is a reading-comprehension test in which words are deleted from a passage and the reader fills in the blanks. BERT's masked language model is exactly this: hide some tokens and predict them from the context on both sides. The paper cites it as inspiration.
 
@@ -69,7 +69,7 @@ The Cloze procedure (Taylor, 1953) is a reading-comprehension test in which word
 
 ### Q6. ★★ What does BERT stand for, and which word reflects its main contribution?
 
-<details><summary>Answer</summary>
+<details open><summary>Answer</summary>
 
 **Bidirectional Encoder Representations from Transformers.** "**Bidirectional**" is the key word: deep bidirectional pre-training via MLM. "Encoder" says it uses only the Transformer encoder; "Representations" says its purpose is to produce contextual vectors reused by downstream tasks.
 
@@ -81,7 +81,7 @@ The Cloze procedure (Taylor, 1953) is a reading-comprehension test in which word
 
 ### Q7. ★ Give the configurations of BERT-Base and BERT-Large.
 
-<details><summary>Answer</summary>
+<details open><summary>Answer</summary>
 
 | | Layers $`L`$ | Hidden $`H`$ | Heads $`A`$ | Feed-forward | Params |
 |:--|:-:|:-:|:-:|:-:|:-:|
@@ -94,7 +94,7 @@ Both use $`d_k = H/A = 64`$ per head and a feed-forward size of $`4H`$.
 
 ### Q8. ★★ Why was BERT-Base given exactly the same size as OpenAI GPT?
 
-<details><summary>Answer</summary>
+<details open><summary>Answer</summary>
 
 To make the comparison **controlled**: same number of layers, hidden size and heads, so the main difference is the attention direction (GPT: left-only; BERT: bidirectional) and the pre-training objectives. When BERT-Base beats GPT on every GLUE task, the gain can be attributed to bidirectional pre-training rather than to model size. (Data also differed: GPT used BooksCorpus only; BERT used BooksCorpus + Wikipedia — the paper's ablations control for this, see Q50.)
 
@@ -102,7 +102,7 @@ To make the comparison **controlled**: same number of layers, hidden size and he
 
 ### Q9. ★★★ Derive the ~110 M parameters of BERT-Base (vocabulary 30 522, max length 512).
 
-<details><summary>Answer</summary>
+<details open><summary>Answer</summary>
 
 | Component | Computation | Count |
 |:--|:--|--:|
@@ -122,7 +122,7 @@ About a fifth of the parameters are the token embeddings; most of the rest are i
 
 ### Q10. ★ Describe BERT's input representation.
 
-<details><summary>Answer</summary>
+<details open><summary>Answer</summary>
 
 * WordPiece tokens; a `[CLS]` token first; `[SEP]` after each segment: `[CLS] A [SEP] B [SEP]` (or `[CLS] A [SEP]` for one text).
 * Each position's input vector is the **sum** of three learned embeddings:
@@ -137,7 +137,7 @@ About a fifth of the parameters are the token embeddings; most of the rest are i
 
 ### Q11. ★★ What is the purpose of the segment embeddings, given that `[SEP]` already separates the sentences?
 
-<details><summary>Answer</summary>
+<details open><summary>Answer</summary>
 
 `[SEP]` marks the boundary at **one** position, but each token would then have to work out through attention on which side of it it lies. Segment embeddings give **every** token a direct, explicit signal of which sentence it belongs to. This matters for sentence-pair tasks (NLI, QA, NSP), where the model must compare the two parts. Note also that the same word in sentences A and B gets different input vectors.
 
@@ -145,7 +145,7 @@ About a fifth of the parameters are the token embeddings; most of the rest are i
 
 ### Q12. ★★ What is WordPiece tokenisation and why does BERT use it? What complication does it create for masking?
 
-<details><summary>Answer</summary>
+<details open><summary>Answer</summary>
 
 WordPiece builds a vocabulary (30 000 entries in the paper) of frequent words and sub-word units; rare words are split, e.g. *playing* → *play* + *##ing*, *flightless* → *flight* + *##less*. Benefits: a small vocabulary, **no out-of-vocabulary tokens**, and shared pieces across related words.
 
@@ -155,7 +155,7 @@ Complication: masking operates on WordPieces, so sometimes only part of a word i
 
 ### Q13. ★★ Why are the three embeddings summed and not concatenated?
 
-<details><summary>Answer</summary>
+<details open><summary>Answer</summary>
 
 Summing keeps the vector width at $`H`$, so the encoder size and parameter count are unchanged, and it is cheap. In a 768-dimensional space the three signals can occupy largely different directions, and the first attention layer can learn to read them apart. Concatenation would require either a wider model or splitting $`H`$ between the three. (An embedding LayerNorm is applied after the sum.)
 
@@ -163,7 +163,7 @@ Summing keeps the vector width at $`H`$, so the encoder size and parameter count
 
 ### Q14. ★★ What is the maximum input length and what limits it?
 
-<details><summary>Answer</summary>
+<details open><summary>Answer</summary>
 
 **512 tokens.** BERT uses a learned position-embedding table with 512 rows, so there is simply no embedding for position 512 or later. Self-attention's quadratic cost also makes longer inputs expensive. Longer documents must be truncated, split into windows, or handled by models designed for long inputs.
 
@@ -171,7 +171,7 @@ Summing keeps the vector width at $`H`$, so the encoder size and parameter count
 
 ### Q15. ★★ BERT uses GELU instead of ReLU. Define GELU and describe its shape.
 
-<details><summary>Answer</summary>
+<details open><summary>Answer</summary>
 
 ```math
 \operatorname{GELU}(x) = x\,\Phi(x), \qquad \Phi(x) = P(Z \le x),\ Z \sim \mathcal N(0, 1)
@@ -187,7 +187,7 @@ Summing keeps the vector width at $`H`$, so the encoder size and parameter count
 
 ### Q16. ★ Write the MLM objective.
 
-<details><summary>Answer</summary>
+<details open><summary>Answer</summary>
 
 Let $`\mathcal M`$ be the set of chosen positions and $`\tilde x`$ the corrupted input. With $`T_i`$ the final hidden vector at position $`i`$:
 
@@ -201,7 +201,7 @@ The softmax is over the whole vocabulary (in the released code $`W`$ is the toke
 
 ### Q17. ★ Describe the 80/10/10 masking procedure.
 
-<details><summary>Answer</summary>
+<details open><summary>Answer</summary>
 
 15 % of WordPiece positions are chosen at random. Each chosen token is replaced by:
 
@@ -215,7 +215,7 @@ In every case the model must predict the original token.
 
 ### Q18. ★★ For a 512-token sequence, how many tokens are chosen on average, and how many fall in each case? What fraction of *all* tokens is replaced by a random word?
 
-<details><summary>Answer</summary>
+<details open><summary>Answer</summary>
 
 * chosen: $`0.15 \times 512 = 76.8`$;
 * `[MASK]`: $`0.8 \times 76.8 = 61.44`$;
@@ -228,7 +228,7 @@ Random replacement affects $`0.15\times0.1 = 1.5\,\%`$ of all tokens — small e
 
 ### Q19. ★★★ Explain the reason for each part of the 80/10/10 rule. What would go wrong with 100 % `[MASK]`?
 
-<details><summary>Answer</summary>
+<details open><summary>Answer</summary>
 
 * **Mismatch problem:** `[MASK]` occurs in pre-training but never in fine-tuning or real use.
 * With **100 % `[MASK]`**, the model would only need good predictions at `[MASK]` positions and could ignore the quality of the representations of ordinary tokens, since they are never tested. Fine-tuning recovers from this, but the feature-based approach suffers (Q55).
@@ -241,7 +241,7 @@ Because the model never knows which tokens will be predicted or which were chang
 
 ### Q20. ★★ How does MLM differ from a denoising auto-encoder?
 
-<details><summary>Answer</summary>
+<details open><summary>Answer</summary>
 
 A denoising auto-encoder corrupts the input and reconstructs the **entire** input. BERT only predicts the **chosen** (masked) tokens; there is no reconstruction loss on the others. This focuses learning on inferring missing information from context.
 
@@ -249,7 +249,7 @@ A denoising auto-encoder corrupts the input and reconstructs the **entire** inpu
 
 ### Q21. ★★ Why is MLM less sample-efficient than left-to-right language modelling, and did it matter?
 
-<details><summary>Answer</summary>
+<details open><summary>Answer</summary>
 
 A left-to-right LM gets a training signal at **every** token; MLM only at the ~15 % chosen tokens, so each batch yields fewer predictions and more steps may be needed. The paper shows MLM does converge slightly more slowly in pre-training, but its downstream accuracy is better than the left-to-right model's almost immediately and the gap keeps growing. (Later work such as ELECTRA targeted this inefficiency by learning from all tokens.)
 
@@ -257,7 +257,7 @@ A left-to-right LM gets a training signal at **every** token; MLM only at the ~1
 
 ### Q22. ★★★ MLM predicts masked tokens independently. Give an example where this is a weakness.
 
-<details><summary>Answer</summary>
+<details open><summary>Answer</summary>
 
 If *New York* is masked as *[MASK] [MASK] is a big city*, BERT predicts each position separately given the corrupted context; it does not model their joint distribution. It might give high probability to *New* at position 1 and to *Angeles* at position 2 (from *Los Angeles*), producing the inconsistent *New Angeles*. Autoregressive models predict tokens one after another conditioned on earlier predictions and avoid this. The weakness is mostly irrelevant for representation learning but matters if you try to generate with BERT.
 
@@ -265,7 +265,7 @@ If *New York* is masked as *[MASK] [MASK] is a big city*, BERT predicts each pos
 
 ### Q23. ★★ Can BERT be used to generate text? Why not naturally?
 
-<details><summary>Answer</summary>
+<details open><summary>Answer</summary>
 
 Not naturally. BERT was trained to fill in blanks given the **whole** sequence; it has no left-to-right factorisation $`\prod_t P(w_t\mid w_{<t})`$ that defines the probability of a sentence and supports sampling one token at a time. You can iteratively fill masks, but quality and efficiency are poor compared with decoder models (GPT) or encoder–decoders (T5, BART), and masked predictions are independent (Q22).
 
@@ -273,7 +273,7 @@ Not naturally. BERT was trained to fill in blanks given the **whole** sequence; 
 
 ### Q24. ★★ Why are the MLM output weights tied to the input token embeddings?
 
-<details><summary>Answer</summary>
+<details open><summary>Answer</summary>
 
 The score of word $`w`$ at a masked position is the dot product between the transformed hidden state and $`w`$'s embedding. Tying (1) saves $`30\,522\times768 \approx 23`$ M parameters, and (2) means a word's input and output representations live in the same space, so learning to predict a word also improves its input embedding. The same idea was used in the original Transformer.
 
@@ -281,7 +281,7 @@ The score of word $`w`$ at a masked position is the dot product between the tran
 
 ### Q25. ★★ During pre-training, which positions are fed to the MLM softmax, and why does this matter for compute?
 
-<details><summary>Answer</summary>
+<details open><summary>Answer</summary>
 
 Only the ~15 % masked positions. The vocabulary softmax is expensive (a $`768\times30\,522`$ matrix multiplication per position), so gathering just the masked positions saves most of that cost. Unmasked positions still matter indirectly: their representations are computed in every layer and provide the context for the predictions.
 
@@ -293,7 +293,7 @@ Only the ~15 % masked positions. The vocabulary softmax is expensive (a $`768\ti
 
 ### Q26. ★ How are NSP training examples constructed, and where is the prediction made?
 
-<details><summary>Answer</summary>
+<details open><summary>Answer</summary>
 
 For each example, take a sentence A from the corpus. With probability 50 % sentence B is the sentence that **actually follows** A (label **IsNext**); otherwise B is a **random** sentence from the corpus (label **NotNext**). The input is `[CLS] A [SEP] B [SEP]`, and the prediction is a 2-way softmax on $`C`$, the final hidden vector of `[CLS]` (passed through the pooler: dense + tanh).
 
@@ -301,7 +301,7 @@ For each example, take a sentence A from the corpus. With probability 50 % sente
 
 ### Q27. ★★ Why was NSP introduced? Which tasks was it supposed to help?
 
-<details><summary>Answer</summary>
+<details open><summary>Answer</summary>
 
 Language modelling works at the word level and does not directly capture **relationships between sentences**, which are central to question answering (QA) and natural language inference (NLI). NSP is a cheap, automatically labelled task that forces the model to reason about how two text segments relate. The ablation showed removing NSP hurt QNLI, MNLI and SQuAD.
 
@@ -309,7 +309,7 @@ Language modelling works at the word level and does not directly capture **relat
 
 ### Q28. ★★★ The final model achieves 97–98 % NSP accuracy. Why might a professor be sceptical that NSP teaches deep understanding?
 
-<details><summary>Answer</summary>
+<details open><summary>Answer</summary>
 
 Because the NotNext examples are **random** sentences, usually from a different document and topic, the task can largely be solved by **topic matching** (do A and B talk about the same thing?) without understanding discourse coherence. High accuracy on an easy task does not imply useful skills. Later work agreed: RoBERTa found that removing NSP (and packing contiguous text) matched or improved results, and ALBERT replaced it with sentence-order prediction (same two sentences, possibly swapped), which cannot be solved by topic alone.
 
@@ -317,7 +317,7 @@ Because the NotNext examples are **random** sentences, usually from a different 
 
 ### Q29. ★★ Is the `[CLS]` vector of a pre-trained BERT a good general-purpose sentence embedding?
 
-<details><summary>Answer</summary>
+<details open><summary>Answer</summary>
 
 Not out of the box. It was trained only for the NSP objective, so without fine-tuning it is not optimised to place semantically similar sentences close together; the paper notes $`C`$ is "not a meaningful sentence representation without fine-tuning". It becomes meaningful after fine-tuning on a task. Dedicated methods (e.g. Sentence-BERT, which fine-tunes BERT with siamese networks) produce good sentence embeddings.
 
@@ -325,7 +325,7 @@ Not out of the box. It was trained only for the NSP objective, so without fine-t
 
 ### Q30. ★★ Write the total pre-training loss. Are MLM and NSP trained on separate inputs?
 
-<details><summary>Answer</summary>
+<details open><summary>Answer</summary>
 
 ```math
 \mathcal L = \mathcal L_{\text{MLM}} + \mathcal L_{\text{NSP}}
@@ -341,7 +341,7 @@ They are trained **jointly on the same inputs**: each sequence pair is masked fo
 
 ### Q31. ★ What data was BERT pre-trained on, and why must it be document-level?
 
-<details><summary>Answer</summary>
+<details open><summary>Answer</summary>
 
 **BooksCorpus** (800 M words) and **English Wikipedia** (2 500 M words, text passages only — lists, tables and headers removed). A document-level corpus is essential to extract **long contiguous sequences** and real consecutive sentence pairs for NSP; a shuffled sentence-level corpus such as the Billion Word Benchmark provides neither.
 
@@ -349,7 +349,7 @@ They are trained **jointly on the same inputs**: each sequence pair is masked fo
 
 ### Q32. ★★ Compute the tokens per batch and the approximate number of epochs.
 
-<details><summary>Answer</summary>
+<details open><summary>Answer</summary>
 
 Batch: $`256 \times 512 = 131\,072 \approx 128\,000`$ tokens. Over $`10^6`$ steps that is $`\approx 1.3 \times 10^{11}`$ tokens, and $`1.3\times10^{11} / 3.3\times10^{9} \approx 40`$ epochs over the 3.3 B-word corpus — matching the paper's "approximately 40 epochs". (WordPiece token counts are slightly higher than word counts, so this is approximate.)
 
@@ -357,7 +357,7 @@ Batch: $`256 \times 512 = 131\,072 \approx 128\,000`$ tokens. Over $`10^6`$ step
 
 ### Q33. ★★ Why did the authors pre-train 90 % of the steps with sequences of length 128 and only the last 10 % with length 512?
 
-<details><summary>Answer</summary>
+<details open><summary>Answer</summary>
 
 Self-attention costs $`O(n^2)`$: a length-512 sequence costs $`(512/128)^2 = 16`$ times more attention computation than length 128 (the rest of the model scales linearly, so overall a few times more). Short sequences make most of the training much faster. The final 10 % at length 512 is needed to **learn the position embeddings** for positions 128–511, which short sequences never use.
 
@@ -365,7 +365,7 @@ Self-attention costs $`O(n^2)`$: a length-512 sequence costs $`(512/128)^2 = 16`
 
 ### Q34. ★ List BERT's main pre-training hyperparameters.
 
-<details><summary>Answer</summary>
+<details open><summary>Answer</summary>
 
 Adam with learning rate $`10^{-4}`$, $`\beta_1 = 0.9`$, $`\beta_2 = 0.999`$, L2 weight decay 0.01, learning-rate warm-up over the first 10 000 steps then linear decay, dropout 0.1 on all layers, GELU activation, batch 256 sequences, 1 M steps. Hardware: 4 Cloud TPUs (16 chips) for Base, 16 Cloud TPUs (64 chips) for Large, 4 days each.
 
@@ -373,7 +373,7 @@ Adam with learning rate $`10^{-4}`$, $`\beta_1 = 0.9`$, $`\beta_2 = 0.999`$, L2 
 
 ### Q35. ★★ Does BERT-Base really need 1 million pre-training steps?
 
-<details><summary>Answer</summary>
+<details open><summary>Answer</summary>
 
 Yes, according to the paper's ablation: BERT-Base gains almost **1.0 % accuracy on MNLI** when trained for 1 M steps compared with 500 k steps. More pre-training keeps paying off, a finding later pushed much further by RoBERTa.
 
@@ -385,7 +385,7 @@ Yes, according to the paper's ablation: BERT-Base gains almost **1.0 % accuracy 
 
 ### Q36. ★ Describe the general fine-tuning procedure and typical hyperparameters.
 
-<details><summary>Answer</summary>
+<details open><summary>Answer</summary>
 
 Initialise with the pre-trained weights, format the task's inputs as single text or text pair, add a small output layer, and train **all** parameters end-to-end on labelled data. Typical settings: batch size 16 or 32, learning rate $`5\times10^{-5}`$, $`3\times10^{-5}`$ or $`2\times10^{-5}`$, 2–4 epochs. All results in the paper take at most 1 hour on a Cloud TPU or a few hours on a GPU.
 
@@ -393,7 +393,7 @@ Initialise with the pre-trained weights, format the task's inputs as single text
 
 ### Q37. ★★ How many new parameters are added when fine-tuning BERT-Large for 3-class natural language inference?
 
-<details><summary>Answer</summary>
+<details open><summary>Answer</summary>
 
 One classification matrix $`W \in \mathbb R^{K\times H}`$ (plus bias): $`3 \times 1024 = 3072`$ weights (+3 biases) — negligible compared with 340 M pre-trained parameters. Prediction: $`P = \operatorname{softmax}(C W^\top)`$.
 
@@ -401,7 +401,7 @@ One classification matrix $`W \in \mathbb R^{K\times H}`$ (plus bias): $`3 \time
 
 ### Q38. ★★ How does BERT handle sentence-pair tasks without a special cross-attention module?
 
-<details><summary>Answer</summary>
+<details open><summary>Answer</summary>
 
 Both texts are packed into **one** sequence, `[CLS] A [SEP] B [SEP]`, with segment embeddings A and B. Because self-attention connects every token to every other, tokens of A attend to tokens of B (and vice versa) in every layer — encoding the pair with self-attention *is* bidirectional cross-attention. Earlier models typically encoded the two texts separately and then added a cross-attention layer.
 
@@ -409,7 +409,7 @@ Both texts are packed into **one** sequence, `[CLS] A [SEP] B [SEP]`, with segme
 
 ### Q39. ★★★ Explain how BERT is fine-tuned for SQuAD v1.1, including the scoring of a span.
 
-<details><summary>Answer</summary>
+<details open><summary>Answer</summary>
 
 Input: `[CLS] question [SEP] passage [SEP]`. Two new vectors $`S, E \in \mathbb R^H`$ are learned. The probability that passage token $`i`$ starts the answer is
 
@@ -423,7 +423,7 @@ and analogously for the end with $`E`$. Training maximises the log-likelihood of
 
 ### Q40. ★★★ How does BERT handle unanswerable questions in SQuAD 2.0?
 
-<details><summary>Answer</summary>
+<details open><summary>Answer</summary>
 
 An unanswerable question is treated as having an answer span that starts and ends at `[CLS]`. The "no answer" score is
 
@@ -437,7 +437,7 @@ compared with the best non-null span $`\hat s_{i,j} = \max_{j\ge i} S\cdot T_i +
 
 ### Q41. ★★ How is BERT used for named-entity recognition, and what happens with words split into several WordPieces?
 
-<details><summary>Answer</summary>
+<details open><summary>Answer</summary>
 
 Token-level classification: each final vector $`T_i`$ is fed to a softmax over the tag set (e.g. B-PER, I-LOC, O), with no CRF on top. When a word is split into several WordPieces, the paper uses the representation of the **first sub-token** as the input to the classifier for that word; the other pieces receive no label.
 
@@ -445,7 +445,7 @@ Token-level classification: each final vector $`T_i`$ is fed to a softmax over t
 
 ### Q42. ★★ How is BERT fine-tuned for a multiple-choice task such as SWAG?
 
-<details><summary>Answer</summary>
+<details open><summary>Answer</summary>
 
 For each of the $`k = 4`$ candidate continuations, build an input `[CLS] context [SEP] continuation_k [SEP]`. A single learned vector $`V`$ scores each pair from its `[CLS]` vector: $`\text{score}_k = V\cdot C_k`$. A softmax over the four scores gives the choice probabilities. BERT-Large reached 86.3 % test accuracy, 8.3 points above GPT.
 
@@ -453,7 +453,7 @@ For each of the $`k = 4`$ candidate continuations, build an input `[CLS] context
 
 ### Q43. ★★ For each task, give the input format and which output vector(s) are used: sentiment analysis, paraphrase detection, extractive QA, POS tagging.
 
-<details><summary>Answer</summary>
+<details open><summary>Answer</summary>
 
 | Task | Input | Output used |
 |:--|:--|:--|
@@ -468,7 +468,7 @@ The same pre-trained network handles all four; only the output layer and the inp
 
 ### Q44. ★★ The paper mentions that fine-tuning BERT-Large was sometimes unstable on small datasets. What did the authors do?
 
-<details><summary>Answer</summary>
+<details open><summary>Answer</summary>
 
 They ran **several random restarts** (same pre-trained checkpoint, different fine-tuning data shuffling and classifier initialisation) and selected the best model on the development set. Large models fine-tuned on a few thousand examples can land in poor solutions by chance.
 
@@ -476,7 +476,7 @@ They ran **several random restarts** (same pre-trained checkpoint, different fin
 
 ### Q45. ★★ When would you use BERT feature-based instead of fine-tuning?
 
-<details><summary>Answer</summary>
+<details open><summary>Answer</summary>
 
 * the task needs a **task-specific architecture** that a Transformer encoder cannot easily express;
 * you want to **pre-compute** expensive representations once and run many cheap experiments on top;
@@ -488,7 +488,7 @@ On CoNLL-2003 NER, concatenating the frozen outputs of the top four layers into 
 
 ### Q46. ★★ You need to find, among a million documents, those most relevant to a query. Is "feed `[CLS] query [SEP] document [SEP]` into BERT" a good plan?
 
-<details><summary>Answer</summary>
+<details open><summary>Answer</summary>
 
 Not as the only step. This **cross-encoder** is accurate, because query and document attend to each other, but it needs a full BERT pass **per query–document pair** — a million passes per query. Practical systems first retrieve candidates with a cheap method (BM25 or a **bi-encoder** that embeds query and documents separately, so document vectors can be pre-computed), then **re-rank** the top few hundred with the cross-encoder.
 
@@ -496,7 +496,7 @@ Not as the only step. This **cross-encoder** is accurate, because query and docu
 
 ### Q47. ★★ How would you handle a document of 2000 tokens for classification with BERT?
 
-<details><summary>Answer</summary>
+<details open><summary>Answer</summary>
 
 BERT accepts at most 512 tokens (Q14). Options:
 
@@ -511,7 +511,7 @@ For SQuAD, passages longer than the limit are processed with overlapping windows
 
 ### Q48. ★★ You have 1 000 labelled tweets for sentiment and a domain full of slang. How would you use BERT?
 
-<details><summary>Answer</summary>
+<details open><summary>Answer</summary>
 
 1. Start from a pre-trained BERT (Base is a sensible start for 1 000 examples).
 2. Optionally **continue MLM pre-training on unlabelled tweets** to adapt to the domain's vocabulary and style.
@@ -522,7 +522,7 @@ For SQuAD, passages longer than the limit are processed with overlapping windows
 
 ### Q49. ★★ Name tasks for which BERT is a poor choice and explain why.
 
-<details><summary>Answer</summary>
+<details open><summary>Answer</summary>
 
 * **Open-ended text generation, summarisation, translation output:** BERT has no autoregressive decoder (Q23); use GPT-style or encoder–decoder models.
 * **Very long documents** without chunking: 512-token limit and quadratic cost.
@@ -537,7 +537,7 @@ For SQuAD, passages longer than the limit are processed with overlapping windows
 
 ### Q50. ★★ Summarise the pre-training ablation and what each row proves.
 
-<details><summary>Answer</summary>
+<details open><summary>Answer</summary>
 
 (BERT-Base architecture, dev sets.)
 
@@ -556,7 +556,7 @@ For SQuAD, passages longer than the limit are processed with overlapping windows
 
 ### Q51. ★★★ Why is SQuAD hit far harder (−10.7 F1) than SST-2 (−0.6) by the left-to-right objective?
 
-<details><summary>Answer</summary>
+<details open><summary>Answer</summary>
 
 SQuAD is a **token-level** task: the model must decide for every passage token whether it starts or ends the answer, which depends heavily on the words to its **right** (and on the question); a left-to-right model's token representations have none of that right context. SST-2 is a **sentence-level** classification read from one summary vector; in a left-to-right model the final position has already seen the whole sentence, so less information is missing.
 
@@ -564,7 +564,7 @@ SQuAD is a **token-level** task: the model must decide for every passage token w
 
 ### Q52. ★★ What did the model-size ablation show, and why was it considered surprising?
 
-<details><summary>Answer</summary>
+<details open><summary>Answer</summary>
 
 Larger models (more layers, wider, more heads) gave strictly better accuracy on all tested GLUE tasks, **including MRPC with only 3 600 training examples**. It was already known that scale helps tasks with large training sets (e.g. machine translation). The surprise was that, given sufficient pre-training, very large models also help **small** downstream tasks instead of over-fitting them.
 
@@ -572,7 +572,7 @@ Larger models (more layers, wider, more heads) gave strictly better accuracy on 
 
 ### Q53. ★ Give BERT's headline results.
 
-<details><summary>Answer</summary>
+<details open><summary>Answer</summary>
 
 State of the art on 11 tasks, including: GLUE score **80.5** (+7.7 absolute), MultiNLI **86.7 %** (+4.6), SQuAD v1.1 test F1 **93.2** (+1.5), SQuAD v2.0 test F1 **83.1** (+5.1), SWAG **86.3 %** (+8.3 over GPT). BERT-Base beat GPT on every GLUE task at the same size.
 
@@ -580,7 +580,7 @@ State of the art on 11 tasks, including: GLUE score **80.5** (+7.7 absolute), Mu
 
 ### Q54. ★★ What does the feature-based NER experiment reveal about where information is stored in BERT's layers?
 
-<details><summary>Answer</summary>
+<details open><summary>Answer</summary>
 
 Different layer combinations give different results: the embeddings alone are weak (91.0 dev F1), the last hidden layer alone is decent (94.9), and concatenating the **last four layers** is best (96.1), close to fine-tuning (96.4). Useful information is spread over several upper layers rather than being concentrated in the final one, and combining them helps.
 
@@ -588,7 +588,7 @@ Different layer combinations give different results: the embeddings alone are we
 
 ### Q55. ★★★ The masking ablation compared "100 % `[MASK]`", "80/10/10" and "100 % random". What did it find for fine-tuning vs feature-based use, and why?
 
-<details><summary>Answer</summary>
+<details open><summary>Answer</summary>
 
 Fine-tuning is fairly **robust** to the masking strategy, but the **feature-based** approach suffers with 100 % `[MASK]`: there the pre-training/test mismatch is never corrected, because the frozen representations of normal (non-`[MASK]`) tokens were never directly trained to be informative. (NER feature-based dev F1: 94.0 with 100 % `[MASK]` vs 94.9 with 80/10/10.) 100 % random replacement is worse too (e.g. lower MNLI accuracy). The 80/10/10 mix is the most robust across both settings.
 
@@ -600,7 +600,7 @@ Fine-tuning is fairly **robust** to the masking strategy, but the **feature-base
 
 ### Q56. ★★ Compare BERT, GPT and ELMo along architecture, direction and usage.
 
-<details><summary>Answer</summary>
+<details open><summary>Answer</summary>
 
 | | ELMo | OpenAI GPT | BERT |
 |:--|:--|:--|:--|
@@ -614,7 +614,7 @@ Fine-tuning is fairly **robust** to the masking strategy, but the **feature-base
 
 ### Q57. ★★ Why are encoder models like BERT well suited to classification while decoder models like GPT are suited to generation?
 
-<details><summary>Answer</summary>
+<details open><summary>Answer</summary>
 
 Classification and extraction take a **fully known input**, so the best representation of each token uses context on both sides — the bidirectional encoder provides it. Generation must produce text **left-to-right** where the future does not exist yet; a decoder trained with a causal mask matches exactly how it is used, and its probability factorisation supports sampling.
 
@@ -622,7 +622,7 @@ Classification and extraction take a **fully known input**, so the best represen
 
 ### Q58. ★★★ BERT introduces a pre-training/fine-tuning mismatch. Name two sources and how BERT (or later work) addresses them.
 
-<details><summary>Answer</summary>
+<details open><summary>Answer</summary>
 
 1. **The `[MASK]` token** never appears at fine-tuning time → the 80/10/10 rule (partial fix); ELECTRA later trained a discriminator on *replaced* tokens so that no artificial token is needed.
 2. **Sequence length:** if pre-training used only short sequences, position embeddings for long positions would be untrained → the final 10 % of steps at length 512.
@@ -632,7 +632,7 @@ Classification and extraction take a **fully known input**, so the best represen
 
 ### Q59. ★★ Why does the size of the pre-training corpus matter more for BERT than for task-specific models?
 
-<details><summary>Answer</summary>
+<details open><summary>Answer</summary>
 
 BERT is meant to learn general-purpose knowledge of language (syntax, semantics, facts) once and transfer it to many tasks with little labelled data. Self-supervised objectives can use **unlimited unlabelled text**, and the paper's results (bigger models and longer training keep helping) indicate the model was far from saturated — more data and more steps give better representations for every downstream task.
 
@@ -640,7 +640,7 @@ BERT is meant to learn general-purpose knowledge of language (syntax, semantics,
 
 ### Q60. ★★ What happens to BERT's fine-tuned predictions on text containing many words never seen in pre-training (e.g. new chemical names)?
 
-<details><summary>Answer</summary>
+<details open><summary>Answer</summary>
 
 There are no unknown tokens — WordPiece splits new words into known sub-words or characters — so BERT always produces *some* representation. But the pieces may carry little useful meaning, sequences get longer, and performance drops in specialised domains. Remedies: continued pre-training on domain text (as in BioBERT, SciBERT), or training a domain-specific vocabulary.
 
@@ -648,7 +648,7 @@ There are no unknown tokens — WordPiece splits new words into known sub-words 
 
 ### Q61. ★★ How does BERT inherit from the original Transformer, and what does it change?
 
-<details><summary>Answer</summary>
+<details open><summary>Answer</summary>
 
 **Inherits:** the encoder layer (multi-head self-attention, position-wise FFN, residual connections, post-LayerNorm), scaled dot-product attention, weight tying between input and output embeddings.
 
@@ -658,7 +658,7 @@ There are no unknown tokens — WordPiece splits new words into known sub-words 
 
 ### Q62. ★★★ RoBERTa later improved on BERT without changing the architecture. Based on BERT's own ablations, which changes would you have predicted?
 
-<details><summary>Answer</summary>
+<details open><summary>Answer</summary>
 
 * **Train longer and on more data:** BERT's own finding that 1 M steps beat 500 k (Q35) hinted the model was under-trained.
 * **Larger batches** and tuned hyperparameters.
@@ -671,7 +671,7 @@ The lesson for the exam: architecture was not the bottleneck; data, training bud
 
 ### Q63. ★★ How did BERT's ideas carry over to computer vision?
 
-<details><summary>Answer</summary>
+<details open><summary>Answer</summary>
 
 * The **`[CLS]` token** idea: the Vision Transformer (ViT) prepends a learnable `[class]` token and classifies from its final state.
 * The **same encoder architecture**: ViT-Base/Large copy BERT-Base/Large's configurations.
@@ -687,7 +687,7 @@ See the [ViT summary](../03-vit/).
 
 ### Q64. ★–★★ True or false? Justify each in one sentence.
 
-<details><summary>Answers</summary>
+<details open><summary>Answers</summary>
 
 1. *BERT uses the Transformer decoder.* — **False.** It uses only the encoder, without a causal mask.
 2. *BERT's position embeddings are sinusoidal.* — **False.** They are learned, one per position up to 512.

@@ -16,6 +16,7 @@ Only numpy is required.
 """
 
 import argparse
+import re
 from pathlib import Path
 
 import numpy as np
@@ -251,20 +252,146 @@ def fm(x, d=DECIMALS):
     return f"({s})" if s.startswith("-") else s
 
 
-def table(M, rows, cols, d=DECIMALS):
+# --------------------------------------------------------------------------
+# Print layout: keep every table and formula within the width of an A4 page.
+# Widths are rough estimates in CSS pixels of GitHub's rendering (16 px font).
+# --------------------------------------------------------------------------
+PAGE_PX = 540   # usable A4 width for formulas, with a safety margin for the estimate
+TABLE_PX = 580  # usable A4 width for tables
+
+
+def tex_px(s):
+    """Estimated rendered width of a LaTeX snippet."""
+    w = 0.0
+
+    def matrix(m):
+        nonlocal w
+        w += sum(9.0 * len(c.strip()) + 16 for c in m.group(1).split("&")) + 20
+        return ""
+
+    s = re.sub(r"\\begin\{bmatrix\}(.*?)\\end\{bmatrix\}", matrix, s, flags=re.S)
+    s = re.sub(r"\\t?frac\{([^{}]*)\}\{([^{}]*)\}", lambda m: max(m.group(1), m.group(2), key=len), s)
+    s = re.sub(r"[\^_]\{([^{}]*)\}", lambda m: "~" * round(0.7 * len(m.group(1))), s)
+    s = re.sub(r"\\(?:text|texttt|operatorname|mathrm|mathcal)\{([^{}]*)\}", r"\1", s)
+    s = s.replace(r"\qquad", "~~~~").replace(r"\quad", "~~")
+    s = re.sub(r"\\[a-zA-Z]+", "x", s)
+    s = re.sub(r"[{}&\\]|\s", "", s)
+    return w + 9.3 * len(s) + 8 * len(re.findall(r"[=+]", s))
+
+
+def cell_px(text):
+    """Estimated minimum width of a table cell: its longest unbreakable word plus padding."""
+    text = re.sub(r"\$`([^`]*)`\$", lambda m: "x" * round(tex_px(m.group(1)) / 8.3), text)
+
+    def word_px(word):
+        if word.startswith("`"):
+            return 8.5 * len(word.strip("`")) + 8
+        return sum(9.3 if ch.isdigit() or ch in "-.−" else 8.3 for ch in word.replace("**", ""))
+
+    return 26 + max((word_px(w) for w in text.split()), default=0)
+
+
+def md_table(header, rows, label_cols=1, group=1):
+    """Markdown table from cell strings, split into several narrower tables if too wide.
+    Data columns are kept together in blocks of `group` (e.g. the two columns of one head)."""
+    widths = [max(cell_px(r[c]) for r in [header, *rows]) for c in range(len(header))]
+    fixed, data = sum(widths[:label_cols]), list(range(label_cols, len(header)))
+    units = [data[i:i + group] for i in range(0, len(data), group)]
+    for k in range(1, len(units) + 1):
+        size = -(-len(units) // k)
+        groups = [sum(units[i:i + size], []) for i in range(0, len(units), size)]
+        if all(fixed + sum(widths[c] for c in g) <= TABLE_PX for g in groups):
+            break
+    out = []
+    for g in groups:
+        cols = list(range(label_cols)) + g
+        lines = ["| " + " | ".join(header[c] for c in cols) + " |",
+                 "|" + ":--|" * label_cols + "--:|" * len(g)]
+        lines += ["| " + " | ".join(r[c] for c in cols) + " |" for r in rows]
+        out.append("\n".join(lines))
+    return "\n\n".join(out)
+
+
+def table(M, rows, cols, d=DECIMALS, group=1):
     M = np.atleast_2d(M)
-    lines = ["| | " + " | ".join(cols) + " |", "|:--|" + "--:|" * len(cols)]
-    for label, row in zip(rows, M):
-        lines.append(f"| **{label}** | " + " | ".join(f(x, d) for x in row) + " |")
-    return "\n".join(lines)
+    return md_table([""] + list(cols), [[f"**{label}**"] + [f(x, d) for x in row] for label, row in zip(rows, M)],
+                    group=group)
+
+
+def split_top(s, seps):
+    """Split a LaTeX string at separators that are not nested in braces, \\left..\\right or
+    environments; every piece except the first starts with its separator."""
+    pieces, depth, start, i = [], 0, 0, 0
+    while i < len(s):
+        if s.startswith((r"\begin", r"\left"), i):
+            depth += 1
+        elif s.startswith((r"\end", r"\right"), i):
+            depth -= 1
+        elif s[i] == "{":
+            depth += 1
+        elif s[i] == "}":
+            depth -= 1
+        elif depth == 0 and i > start:
+            sep = next((p for p in seps if s.startswith(p, i)), None)
+            if sep:
+                pieces.append(s[start:i])
+                start, i = i, i + len(sep)
+                continue
+        i += 1
+    return pieces + [s[start:]]
+
+
+def split_lhs(line):
+    """(left-hand side, rest) of an aligned line, split at its first top-level "&"."""
+    if line.startswith("&"):
+        return "", line[1:]
+    head = split_top(line, ["&"])
+    return (head[0], "".join(head[1:])[1:]) if len(head) > 1 else (None, line)
+
+
+def wrap_line(line, base=0.0):
+    """Break an aligned line that is too wide: after "+"/"-" terms, before "=" and at list commas.
+    `base` is the width of the widest left-hand side in the block (the alignment column)."""
+    lhs, rest = split_lhs(line)
+    if max(base, tex_px(lhs or "")) + tex_px(rest) <= PAGE_PX:
+        return line
+    head = split_top(line, ["&"])
+    if line.startswith("&"):
+        lhs, rest = "", line[1:]
+    elif len(head) > 1:
+        lhs, rest = head[0], "".join(head[1:])[1:]
+    else:
+        eq = split_top(line, [" = "])
+        lhs, rest = (eq[0], "".join(eq[1:]).lstrip()) if len(eq) > 1 else ("", line)
+    pieces = split_top(rest, [r",\qquad ", r",\quad ", " + ", " - ", " = "])
+    base = max(base, tex_px(lhs))
+    out, cur = [], lhs + "&" + pieces[0]
+    for p in pieces[1:]:
+        if base + tex_px(cur.split("&", 1)[1] if not out else cur) + tex_px(p) > PAGE_PX:
+            if p.startswith(","):
+                cur, p = cur + ",", "&" + p[1:].replace(r"\qquad", "", 1).replace(r"\quad", "", 1).lstrip()
+            elif p.startswith(" = "):
+                p = "&" + p.lstrip()
+            else:
+                p = r"&\quad " + p.lstrip()
+            out.append(cur)
+            cur = p
+        else:
+            cur += p
+    return " \\\\\n".join(out + [cur])
 
 
 def math(*lines):
-    return "```math\n" + "\n".join(lines) + "\n```"
+    body = "\n".join(lines)
+    if tex_px(body) > PAGE_PX and r"\begin{aligned}" not in body:
+        return aligned([body])
+    return "```math\n" + body + "\n```"
 
 
 def aligned(lines):
-    return math(r"\begin{aligned}", " \\\\\n".join(lines), r"\end{aligned}")
+    base = max(tex_px(split_lhs(l)[0] or "") for l in lines)
+    body = " \\\\\n".join(wrap_line(l, base) for l in lines)
+    return "```math\n" + "\n".join([r"\begin{aligned}", body, r"\end{aligned}"]) + "\n```"
 
 
 def dot(a, b, da=DECIMALS, db=DECIMALS):
@@ -320,8 +447,7 @@ def doc_setup(md, task_rows):
       "$`\\epsilon \\approx 0`$; whole words instead of WordPiece sub-words. All weights are "
       "made-up “untrained” values with one decimal.\n")
     A("### 0.3 Vocabulary\n")
-    A("| id | " + " | ".join(str(i) for i in range(len(VOCAB))) + " |\n|:--|"
-      + ":-:|" * len(VOCAB) + "\n| **token** | " + " | ".join(f"`{t}`" for t in VOCAB) + " |\n")
+    A(md_table(["id"] + [str(i) for i in range(len(VOCAB))], [["**token**"] + [f"`{t}`" for t in VOCAB]]) + "\n")
     A("`[CLS]` (classification) always starts the input, `[SEP]` (separator) ends each "
       "sentence, `[MASK]` replaces a hidden word in MLM.\n")
     A("### 0.4 This example\n")
@@ -368,13 +494,10 @@ def doc_layer_norm(md, ln, toks, wr, out_name, in_desc, a_mat=None, b_mat=None):
 def doc_gelu_row(md, act, j_labels, row=None):
     """Table of the GELU steps for one row of pre-activations."""
     pick = (lambda k: act[k][row]) if row is not None else (lambda k: act[k])
-    md.append("| | " + " | ".join(j_labels) + " |\n|:--|" + "--:|" * len(j_labels))
-    md.append(f"| $`x`$ | " + " | ".join(f(v) for v in pick("x")) + " |")
-    md.append(f"| $`a = x + 0.044715x^3`$ | " + " | ".join(f(v) for v in pick("a")) + " |")
-    md.append(f"| $`{f(act['c'])}\\,a`$ | " + " | ".join(f(v) for v in pick("inner")) + " |")
-    md.append(f"| $`\\tanh(\\cdot)`$ | " + " | ".join(f(v) for v in pick("tanh")) + " |")
-    md.append(f"| $`\\text{{GELU}} = \\tfrac12 x(1+\\tanh)`$ | "
-              + " | ".join(f(v) for v in pick("out")) + " |")
+    steps = [("x", "x"), ("a = x + 0.044715x^3", "a"), (f"{f(act['c'])}\\,a", "inner"),
+             (r"\tanh(\cdot)", "tanh"), (r"\text{GELU} = \tfrac12 x(1+\tanh)", "out")]
+    md.append(md_table([""] + list(j_labels),
+                       [[f"$`{label}`$"] + [f(v) for v in pick(key)] for label, key in steps]))
 
 
 def doc_input(md, S, tokens, segments, wr, extra_rows=()):
@@ -449,7 +572,7 @@ def doc_attention(md, sec, S, tokens, wr):
         A(f"#### {sec}.{3 + h} Head {h}\n")
         A(f"$`Q_{h}, K_{h}, V_{h}`$ (columns {2 * h - 2}–{2 * h - 1}):\n")
         A(table(np.hstack([H["q"], H["k"], H["v"]]), toks,
-                [f"{m}{h}[{c}]" for m in "QKV" for c in range(D_K)]))
+                [f"{m}{h}[{c}]" for m in "QKV" for c in range(D_K)], group=D_K))
         A(f"\n**Step 1 – scores** $`S_{h} = Q_{h}K_{h}^{{\\top}}`$ ({n}×{n}). Worked row "
           f"**{toks[wr]}** (query {wr} against every key $`j`$):\n")
         A(aligned([rf"s_{{{wr},{j}}} &= {dot(H['q'][wr], H['k'][j])} = {f(H['scores'][wr, j])}"
@@ -461,9 +584,14 @@ def doc_attention(md, sec, S, tokens, wr):
         A(table(H["scaled"], toks, toks))
         A(f"\n**Step 3 – softmax of each row.** Worked row **{toks[wr]}**:\n")
         terms = [rf"e^{{{f(H['scaled'][wr, j])}}} = {f(H['exps'][wr, j])}" for j in range(n)]
-        lines = [r"&" + r",\quad ".join(terms[k:k + 4]) for k in range(0, n, 4)]
-        lines += [rf"&\textstyle\sum = " + " + ".join(f(x) for x in H["exps"][wr]) + f" = {f(H['sums'][wr])}",
-                  rf"&a_{{{wr},\cdot}} = \frac{{1}}{{{f(H['sums'][wr])}}}\,{vec(H['exps'][wr])} = {vec(H['A'][wr])}"]
+        lines = [r"&" + r",\quad ".join(terms[k:k + 3]) for k in range(0, n, 3)]
+        lines.append(rf"&\textstyle\sum = " + " + ".join(f(x) for x in H["exps"][wr]) + f" = {f(H['sums'][wr])}")
+        if n <= 5:
+            lines.append(rf"&a_{{{wr},\cdot}} = \frac{{1}}{{{f(H['sums'][wr])}}}\,{vec(H['exps'][wr])} = {vec(H['A'][wr])}")
+        else:  # too many keys for one vector on a page: one division per weight, two per line
+            weights = [rf"a_{{{wr},{j}}} = \tfrac{{{f(H['exps'][wr, j])}}}{{{f(H['sums'][wr])}}} = {f(H['A'][wr, j])}"
+                       for j in range(n)]
+            lines += [r"&" + r",\quad ".join(weights[k:k + 2]) for k in range(0, n, 2)]
         A(aligned(lines))
         A(f"\n**Attention weights** $`A_{h}`$ (row = query, column = key; rows sum to 1 up to rounding):\n")
         A(table(H["A"], toks, toks))
@@ -667,7 +795,8 @@ def build_mlm(S):
     A("Back-propagation starts from the gradient of the loss with respect to the logits, "
       "$`P - \\text{onehot}(y)`$:\n")
     y = np.eye(len(VOCAB))[hd["target"]]
-    A(math(rf"\frac{{\partial \mathcal L}}{{\partial\,\text{{logits}}}} = {vec(hd['probs'])} - {vec(y, 0)} = {vec(hd['probs'] - y)}"))
+    A(table(np.vstack([hd["probs"], y, hd["probs"] - y]),
+            ["P", "onehot(y)", "∂L/∂logits = P − onehot(y)"], [f"`{w}`" for w in VOCAB]))
     A(f"\nOnly the entry of `{target}` is negative, so gradient descent raises its score and lowers "
       "all others. Because the output matrix is tied to $`E^{\\text{tok}}`$, this gradient also "
       f"moves the *input* embedding of `{target}` towards $`t`$; it then flows back through the "
@@ -733,9 +862,9 @@ def build_nsp(S):
         "Both sentences are packed into one input, separated by `[SEP]`; **segment embeddings** "
         "tell the model which token belongs to which sentence; the decision is read from the "
         "`[CLS]` position.\n\n"
-        "| pos | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |\n|:--|" + ":-:|" * 8 + "\n"
-        "| **token** | " + " | ".join(f"`{t}`" for t in NSP_TOKENS) + " |\n"
-        "| **segment** | " + " | ".join("AB"[s] for s in NSP_SEGMENTS) + " |\n\n"
+        + md_table(["pos"] + [str(i) for i in range(len(NSP_TOKENS))],
+                   [["**token**"] + [f"`{t}`" for t in NSP_TOKENS],
+                    ["**segment**"] + ["AB"[s] for s in NSP_SEGMENTS]]) + "\n\n"
         f"Label: **{NSP_CLASSES[NSP_LABEL]}** (B really follows A). A NotNext example would be, "
         "e.g., `[CLS] socrates taught plato [SEP] socrates met [SEP]` with B drawn at random. "
         "To isolate NSP we do not mask any token here; in real pre-training the same input "

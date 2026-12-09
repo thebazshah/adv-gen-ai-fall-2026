@@ -27,23 +27,84 @@
 > - Hu et al., [*LoRA: Low-Rank Adaptation of Large Language Models*](https://arxiv.org/abs/2106.09685) (2021)
 > - Hinton, Vinyals & Dean, [*Distilling the Knowledge in a Neural Network*](https://arxiv.org/abs/1503.02531) (2015)
 
-## Contents
+## Contents in course-outline order
 
-- [`transformer-pen-and-paper/`](transformer-pen-and-paper/) — a fully worked, step-by-step numerical example of the encoder–decoder Transformer (embeddings, positional encoding, multi-head self-attention, Add & Norm, feed-forward, masked self-attention, cross-attention, output softmax, loss and inference) with a 5-token vocabulary and the sentence “Socrates was most prominent philosopher”.
-- [`bert-pen-and-paper/`](bert-pen-and-paper/): step-by-step numerical examples of BERT's two pre-training tasks, [masked language modelling](bert-pen-and-paper/MLM.md) and [next sentence prediction](bert-pen-and-paper/NSP.md). Each goes from the input tokens through the embeddings, the encoder layer and the task head to the loss.
-- [`paper-summaries/`](paper-summaries/): detailed, intuition-first summaries of [Attention Is All You Need](paper-summaries/01-attention-is-all-you-need/), [BERT](paper-summaries/02-bert/) and [ViT](paper-summaries/03-vit/), explaining the maths of each paper step by step, each with an exam-style question-and-answer document.
-- [`diffusion/`](diffusion/): notes on the [forward and reverse process of diffusion models](diffusion/notes.md) with full derivations, and a [pen-and-paper example](diffusion/pen-and-paper.md) that noises a 2×2 image and generates a new one from pure noise.
-- [`foundations/`](foundations/): probability, Bayesian reasoning, maximum likelihood, neural networks, backpropagation, and CNNs.
-- [`latent-models/`](latent-models/): autoencoders and variational autoencoders, with worked examples.
-- [`gan-families/`](gan-families/): GAN objectives and conditional, convolutional, translation, and style-based GANs.
-- [`autoregressive-and-flow-models/`](autoregressive-and-flow-models/): likelihood-based image generation and normalizing flows.
-- [`language-and-multimodal-models/`](language-and-multimodal-models/): DistilBERT, GPT-3, BART, and DALL-E.
-- [`diffusion-extensions/`](diffusion-extensions/): latent diffusion, Stable Diffusion, and cascaded diffusion.
-- [`audio-generation/`](audio-generation/): autoregressive audio generation with WaveNet and SampleRNN.
-- [`few-shot-learning/`](few-shot-learning/): few-shot learning objectives and a worked prototypical-network example.
-- [`model-evaluation/`](model-evaluation/): FID, BLEU, perplexity, CLIPScore, and evaluation cautions.
-- [`prompt-engineering/`](prompt-engineering/): prompt design, in-context learning, and reasoning prompts.
-- [`retrieval-augmented-generation/`](retrieval-augmented-generation/): text RAG and multimodal RAG.
-- [`agentic-ai/`](agentic-ai/): tool use, planning, multi-agent patterns, and safety checks.
-- [`efficient-fine-tuning/`](efficient-fine-tuning/): LoRA and parameter-efficient fine-tuning.
-- [`knowledge-distillation/`](knowledge-distillation/): teacher-student training and distillation examples.
+### Week 1 — Probability, machine learning, and neural-network foundations
+
+- [Probability, Bayesian learning, and maximum likelihood](foundations/probability-and-likelihood.md)
+- [Artificial neural networks and backpropagation](foundations/neural-networks-and-cnns.md)
+
+### Week 2 — Neural networks and CNNs
+
+- [Neural networks and CNNs](foundations/neural-networks-and-cnns.md)
+
+### Week 3 — Latent-variable models, autoencoders, and VAEs
+
+- [Autoencoders and variational autoencoders](latent-models/)
+
+### Week 4 — GANs and DCGAN
+
+- [GAN objective and convolutional GAN families](gan-families/)
+
+### Week 5 — Conditional GANs, CycleGAN, and StyleGAN
+
+- [Conditional and image-translation GANs, BigGAN, and StyleGAN2](gan-families/gan-families.md)
+
+### Week 6 — Sessional I
+
+### Week 7 — Transformer and language models; positional encoding and attention
+
+- [Worked encoder–decoder Transformer](transformer-pen-and-paper/)
+- [Attention Is All You Need summary](paper-summaries/01-attention-is-all-you-need/)
+
+### Week 8 — Self-attention, Transformers, and Vision Transformers
+
+- [Transformer worked example](transformer-pen-and-paper/)
+- [Vision Transformer summary and exam questions](paper-summaries/03-vit/)
+
+### Week 9 — Diffusion, latent diffusion, and cascaded diffusion
+
+- [DDPM notes and pen-and-paper example](diffusion/)
+- [Latent diffusion, Stable Diffusion, and cascaded diffusion](diffusion-extensions/)
+
+### Week 10 — Language modelling, BERT training, and DistilBERT
+
+- [BERT MLM and NSP worked examples](bert-pen-and-paper/)
+- [BERT paper summary and exam questions](paper-summaries/02-bert/)
+- [DistilBERT notes](language-and-multimodal-models/language-models.md)
+
+### Week 11 — GPT-3, BERT, BART, and DALL-E
+
+- [GPT-3, BERT, and BART](language-and-multimodal-models/language-models.md)
+- [DALL-E and text-to-image generation](language-and-multimodal-models/dalle.md)
+- [BERT worked examples and paper summary](bert-pen-and-paper/)
+
+### Week 12 — Sessional II
+
+### Week 13 — Prompt engineering and retrieval-augmented generation
+
+- [Prompt engineering](prompt-engineering/)
+- [Text RAG](retrieval-augmented-generation/text-rag.md)
+
+### Week 14 — Multimodal RAG and agentic AI
+
+- [Multimodal RAG](retrieval-augmented-generation/multimodal-rag.md)
+- [Agentic AI and tool-using systems](agentic-ai/)
+
+### Week 15 — LLM fine-tuning, LoRA, PEFT, and knowledge distillation
+
+- [LoRA and parameter-efficient fine-tuning](efficient-fine-tuning/)
+- [Knowledge distillation](knowledge-distillation/)
+
+### Week 16 — Project presentations and evaluation
+
+- [Generative-model evaluation: FID, BLEU, perplexity, and CLIPScore](model-evaluation/)
+
+## Additional topics in the course description and learning outcomes
+
+These are included in the syllabus description or CLOs but are not assigned a
+separate week in the weekly schedule above.
+
+- [Autoregressive image generation and normalizing flows](autoregressive-and-flow-models/)
+- [Audio generation with WaveNet and SampleRNN](audio-generation/)
+- [Few-shot learning](few-shot-learning/)

@@ -26,6 +26,9 @@
 > - Lewis et al., [*Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks*](https://arxiv.org/abs/2005.11401) (2020)
 > - Hu et al., [*LoRA: Low-Rank Adaptation of Large Language Models*](https://arxiv.org/abs/2106.09685) (2021)
 > - Hinton, Vinyals & Dean, [*Distilling the Knowledge in a Neural Network*](https://arxiv.org/abs/1503.02531) (2015)
+> - Radford et al., [*Improving Language Understanding by Generative Pre-Training*](https://cdn.openai.com/research-covers/language-unsupervised/language_understanding_paper.pdf) (2018)
+> - Goodfellow et al., [*Generative Adversarial Nets*](https://arxiv.org/abs/1406.2661) (2014)
+> - Ouyang et al., [*Training Language Models to Follow Instructions with Human Feedback*](https://arxiv.org/abs/2203.02155) (2022)
 
 ## Contents in course-outline order
 
@@ -78,6 +81,7 @@
 ### Week 11 — GPT-3, BERT, BART, and DALL-E
 
 - [GPT-3, BERT, and BART](language-and-multimodal-models/language-models.md)
+- [GPT (GPT-1) paper summary](paper-summaries/04-gpt/)
 - [DALL-E and text-to-image generation](language-and-multimodal-models/dalle.md)
 - [BERT worked examples and paper summary](bert-pen-and-paper/)
 

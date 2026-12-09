@@ -1,23 +1,46 @@
 # Paper summaries
 
-Detailed, intuition-first summaries of three foundational papers. Each one explains the maths the paper uses step by step, with small worked examples, and ends with an equation cheat sheet and self-test questions. Each folder also has an `exam-questions.md`: exam-style questions with answers and short explanations. The answers are expanded so that they print; on screen each can be collapsed while you try the question.
+Detailed, intuition-first summaries of foundational papers. Each summary
+explains the paper's main idea and mathematics, with small examples and an
+equation reference. The Transformer, BERT, and ViT summaries also include
+expanded exam questions; new summaries are listed without exam documents.
 
-| # | Paper | Year | One-line idea | Exam questions |
-|:-:|:--|:-:|:--|:--|
-| 1 | [**Attention Is All You Need**](01-attention-is-all-you-need/) (Vaswani et al.) | 2017 | Replace recurrence with attention: an encoder–decoder built from multi-head self-attention, feed-forward layers and positional encodings | [64 Q&A](01-attention-is-all-you-need/exam-questions.md) |
-| 2 | [**BERT**](02-bert/) (Devlin et al.) | 2018 | Pre-train a Transformer *encoder* bidirectionally with masked language modelling and next sentence prediction, then fine-tune it for any task | [64 Q&A](02-bert/exam-questions.md) |
-| 3 | [**An Image is Worth 16x16 Words (ViT)**](03-vit/) (Dosovitskiy et al.) | 2020 | Cut an image into patches, treat them as tokens, and use a standard Transformer encoder; with enough data it beats CNNs | [58 Q&A](03-vit/exam-questions.md) |
+## Papers
 
-## How the three papers connect
+- **1. [Attention Is All You Need](01-attention-is-all-you-need/) (2017)** —
+  replace recurrence with an encoder-decoder Transformer.
+  [64 exam questions](01-attention-is-all-you-need/exam-questions.md)
+- **2. [BERT](02-bert/) (2018)** — pre-train a bidirectional Transformer
+  encoder with masked language modelling and next sentence prediction.
+  [64 exam questions](02-bert/exam-questions.md)
+- **3. [Vision Transformer (ViT)](03-vit/) (2020)** — tokenize image patches
+  and process them with a standard Transformer encoder.
+  [58 exam questions](03-vit/exam-questions.md)
+- **4. [GPT (GPT-1)](04-gpt/) (2018)** — generative pre-training followed by
+  task-specific supervised fine-tuning.
+- **5. [Generative Adversarial Nets (GANs)](05-gan/) (2014)** — learn a
+  generator through competition with a discriminator.
+- **6. [InstructGPT](06-instructgpt/) (2022)** — fine-tune language models
+  using demonstrations, human preference rankings, and reinforcement learning.
+
+## How the papers connect
 
 ```mermaid
 flowchart TB
-    T["Transformer (2017)<br/>encoder + decoder, text"] -- "keep the encoder,<br/>pre-train with masking" --> B["BERT (2018)<br/>encoder only, text"]
-    B -- "same encoder and [CLS] token,<br/>patches instead of words" --> V["ViT (2020)<br/>encoder only, images"]
-    T -- "same attention layers" --> V
+    GAN["GAN (2014)<br/>adversarial generator"]
+    T["Transformer (2017)<br/>encoder-decoder"]
+    GPT["GPT (2018)<br/>causal decoder"]
+    B["BERT (2018)<br/>bidirectional encoder"]
+    V["ViT (2020)<br/>image patches + encoder"]
+    I["InstructGPT (2022)<br/>GPT + human feedback"]
+    T --> GPT
+    T --> B --> V
+    GPT --> I
 ```
 
-Suggested reading order: 1 → 2 → 3. To see every computation with real numbers, pair them with the pen-and-paper examples:
+Suggested language-model reading path: Transformer → GPT and BERT → ViT →
+InstructGPT. GANs are a separate generative-model family. To see computations
+with real numbers, pair these summaries with:
 
 * [`../transformer-pen-and-paper/`](../transformer-pen-and-paper/): every step of an encoder–decoder Transformer;
 * [`../bert-pen-and-paper/`](../bert-pen-and-paper/): BERT's MLM and NSP tasks.

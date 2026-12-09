@@ -41,6 +41,8 @@
 ### Week 3 — Latent-variable models, autoencoders, and VAEs
 
 - [Autoencoders and variational autoencoders](latent-models/)
+- [Autoencoder pen-and-paper example](latent-models/autoencoders-pen-and-paper.md)
+- [VAE pen-and-paper example](latent-models/vae-pen-and-paper.md)
 
 ### Week 4 — GANs and DCGAN
 
